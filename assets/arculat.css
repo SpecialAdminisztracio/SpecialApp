@@ -1,0 +1,27 @@
+/* Special Event – arculati színek (a logóból mintavételezve) */
+:root {
+  --se-teal: #00A7B9;        /* türkiz (YOUTHFUL sáv) */
+  --se-red: #E73332;         /* piros (WISE sáv) */
+  --se-black: #000000;       /* fekete (SPECIAL, EVENT) */
+  --se-white: #FFFFFF;
+
+  /* Világos árnyalatok háttérnek, kijelöléshez */
+  --se-teal-light: #E0F5F7;
+  --se-red-light: #FDECEC;
+
+  /* Sötétebb árnyalatok hoverhez, kontrasztos szöveghez */
+  --se-teal-dark: #007F8C;
+  --se-red-dark: #C0201F;
+
+  /* Bootstrap 5 felülírás */
+  --bs-primary: var(--se-teal);
+  --bs-primary-rgb: 0, 167, 185;
+  --bs-danger: var(--se-red);
+  --bs-danger-rgb: 231, 51, 50;
+}
+
+/*
+  Fehér szöveg a türkizen kis betűméretnél gyenge kontrasztú (kb. 2,8:1),
+  ezért gombokon és jelvényeken vagy félkövér, nagyobb szöveget használj,
+  vagy a --se-teal-dark árnyalatot.
+*/

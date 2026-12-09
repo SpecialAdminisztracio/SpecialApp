@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Távollétkezelő – Special Portál</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Special Portál">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/arculat.css" rel="stylesheet">
+  <link href="assets/portal.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ===== FEJLÉC ===== -->
+<nav class="sp-topbar">
+  <div class="container-xxl d-flex align-items-center gap-3 py-2">
+    <a href="index.html" title="Kezdőlap"><img src="assets/logo-480.png" alt="Special Event" class="sp-logo"></a>
+    <span class="fw-bold text-muted d-none d-lg-inline">Távollétkezelő</span>
+    <ul class="nav sp-topnav ms-3 gap-1" id="topNav"></ul>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="text-end d-none d-sm-block lh-sm">
+        <div class="fw-bold small" id="meName"></div>
+        <div class="text-muted" style="font-size:.7rem" id="meRole"></div>
+      </div>
+      <div class="dropdown">
+        <button class="btn p-0 border-0" data-bs-toggle="dropdown"><span class="sp-avatar" id="meAvatar">?</span></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="index.html"><i class="bi bi-grid me-2"></i>Kezdőlap</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="#" onclick="spLogout()"><i class="bi bi-box-arrow-right me-2"></i>Kijelentkezés</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container-xxl py-3" id="main">
+  <div id="loading" class="sp-loading"><div class="spinner-border text-secondary"></div><div class="mt-2 small fw-semibold">Betöltés…</div></div>
+
+  <!-- ===== SAJÁT (kezdőlap) ===== -->
+  <section id="view-home" class="hidden">
+    <div class="row g-3 mb-3" id="homeStats"></div>
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <div class="sp-card">
+          <div class="card-header px-3 py-2"><i class="bi bi-plus-circle me-1 text-teal"></i> Új kérelem</div>
+          <div class="p-3">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Típus</label>
+              <select class="form-select" id="reqType"></select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label small fw-semibold mb-1">Első nap</label><input type="date" class="form-control" id="reqFrom"></div>
+              <div class="col-6"><label class="form-label small fw-semibold mb-1">Utolsó nap</label><input type="date" class="form-control" id="reqTo"></div>
+            </div>
+            <div class="mb-2 hidden" id="reqSubstWrap">
+              <label class="form-label small fw-semibold mb-1">Helyettesem a távollét alatt</label>
+              <select class="form-select" id="reqSubst"></select>
+              <div class="form-text">Másik manager vagy a boss. A kérelmeid ő bírálja el, amíg távol vagy.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Megjegyzés <span class="text-muted fw-normal">(nem kötelező)</span></label>
+              <textarea class="form-control" id="reqNote" rows="2"></textarea>
+            </div>
+            <div class="small mb-3" id="reqPreview"></div>
+            <button class="btn btn-primary w-100" id="reqSubmit" onclick="submitRequest()"><i class="bi bi-send me-1"></i> Beküldés</button>
+          </div>
+        </div>
+        <div class="sp-card mt-3">
+          <div class="card-header px-3 py-2"><i class="bi bi-people me-1 text-teal"></i> Ma távol <span class="text-muted fw-normal small" id="todayLabel"></span></div>
+          <div class="p-3 small" id="todayAway"></div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="sp-card">
+          <div class="card-header px-3 py-2 d-flex align-items-center">
+            <span><i class="bi bi-list-check me-1 text-teal"></i> Kérelmeim</span>
+            <select class="form-select form-select-sm ms-auto" style="width:auto" id="myYear" onchange="renderMyRequests()"></select>
+          </div>
+          <div class="table-responsive"><table class="table table-sp align-middle mb-0">
+            <thead><tr><th>Típus</th><th>Időszak</th><th class="text-center">Nap</th><th>Állapot</th><th></th></tr></thead>
+            <tbody id="myReqBody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== NAPTÁR ===== -->
+  <section id="view-calendar" class="hidden">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h5 class="fw-bold mb-0 me-2">Csapatnaptár</h5>
+      <div class="btn-group btn-group-sm">
+        <button class="btn btn-outline-secondary" onclick="shiftMonth('cal',-1)"><i class="bi bi-chevron-left"></i></button>
+        <input type="month" class="form-control form-control-sm" id="calMonth" style="width:150px" onchange="renderCalendar()">
+        <button class="btn btn-outline-secondary" onclick="shiftMonth('cal',1)"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <select class="form-select form-select-sm" style="width:auto" id="calTeam" onchange="renderCalendar()"></select>
+      <div class="ms-auto small d-flex flex-wrap gap-2" id="calLegend"></div>
+    </div>
+    <div class="sp-matrix-wrap"><table class="sp-matrix" id="calTable"></table></div>
+    <div class="small text-muted mt-2">Szaggatott keret: még nem bírált kérelem. „TV”: távol (az ok csak az illetékeseknek látszik).</div>
+  </section>
+
+  <!-- ===== JÓVÁHAGYÁS ===== -->
+  <section id="view-approve" class="hidden">
+    <h5 class="fw-bold mb-2">Jóváhagyásra vár</h5>
+    <div class="sp-card mb-4"><div class="table-responsive"><table class="table table-sp align-middle mb-0">
+      <thead><tr><th>Munkatárs</th><th>Típus</th><th>Időszak</th><th class="text-center">Nap</th><th>Megjegyzés</th><th>Beküldve</th><th class="text-end">Döntés</th></tr></thead>
+      <tbody id="apprBody"></tbody>
+    </table></div></div>
+    <h6 class="fw-bold mb-2">A csapatom közelgő, jóváhagyott távollétei</h6>
+    <div class="sp-card"><div class="table-responsive"><table class="table table-sp align-middle mb-0">
+      <thead><tr><th>Munkatárs</th><th>Típus</th><th>Időszak</th><th class="text-center">Nap</th><th>Elbírálta</th><th></th></tr></thead>
+      <tbody id="upcomingBody"></tbody>
+    </table></div></div>
+  </section>
+
+  <!-- ===== BÉRSZÁMFEJTÉS ===== -->
+  <section id="view-payroll" class="hidden">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h5 class="fw-bold mb-0 me-2">Bérszámfejtés</h5>
+      <div class="btn-group btn-group-sm">
+        <button class="btn btn-outline-secondary" onclick="shiftMonth('pay',-1)"><i class="bi bi-chevron-left"></i></button>
+        <input type="month" class="form-control form-control-sm" id="payMonth" style="width:150px" onchange="renderPayroll()">
+        <button class="btn btn-outline-secondary" onclick="shiftMonth('pay',1)"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <button class="btn btn-outline-primary btn-sm ms-auto" onclick="exportPayrollCsv()"><i class="bi bi-download me-1"></i>CSV letöltése</button>
+    </div>
+    <div class="sp-matrix-wrap"><table class="sp-matrix" id="payTable"></table></div>
+    <div class="small text-muted mt-2">A számok munkanapban értendők, csak jóváhagyott távollétekből. A „még kivehető” a hónap végéig jóváhagyott szabadságokkal számol.</div>
+  </section>
+
+  <!-- ===== ADMINISZTRÁCIÓ ===== -->
+  <section id="view-admin" class="hidden">
+    <ul class="nav nav-pills mb-3 gap-1" id="adminTabs">
+      <li class="nav-item"><a class="nav-link active" href="#" data-sub="people">Munkatársak</a></li>
+      <li class="nav-item admin-only"><a class="nav-link" href="#" data-sub="record">Távollét rögzítése</a></li>
+      <li class="nav-item admin-only"><a class="nav-link" href="#" data-sub="holidays">Ünnepnapok</a></li>
+      <li class="nav-item admin-only"><a class="nav-link" href="#" data-sub="settings">Beállítások</a></li>
+    </ul>
+
+    <div id="adm-people">
+      <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+        <input class="form-control form-control-sm" style="max-width:240px" placeholder="Keresés névre, e-mailre…" id="pplSearch" oninput="renderPeople()">
+        <select class="form-select form-select-sm" style="width:auto" id="pplFilter" onchange="renderPeople()">
+          <option value="active">Aktívak</option><option value="inactive">Inaktívak / kilépettek</option><option value="all">Mindenki</option>
+        </select>
+        <span class="small text-muted" id="pplCount"></span>
+        <button class="btn btn-primary btn-sm ms-auto" onclick="editPerson(null)"><i class="bi bi-person-plus me-1"></i>Új munkatárs</button>
+      </div>
+      <div class="sp-card"><div class="table-responsive"><table class="table table-sp table-hover align-middle mb-0">
+        <thead><tr><th>Név</th><th>E-mail</th><th>Csapat</th><th>Szerep</th><th>Manager</th><th class="text-center">Keret</th><th class="text-center">Tavalyi</th><th class="text-center">HO/hó</th><th>Állapot</th><th></th></tr></thead>
+        <tbody id="pplBody"></tbody>
+      </table></div></div>
+      <div class="small text-muted mt-2">Az új munkatárs az első Google-belépésekor automatikusan összekapcsolódik a profiljával (e-mail cím alapján).</div>
+    </div>
+
+    <div id="adm-record" class="hidden">
+      <div class="sp-card p-3" style="max-width:560px">
+        <p class="small text-muted">Adminként bárki nevében rögzíthetsz távollétet, pl. utólag leadott betegszabadságot. Jóváhagyottként rögzítve nem megy jóváhagyásra.</p>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Munkatárs</label><select class="form-select" id="recPerson"></select></div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Típus</label><select class="form-select" id="recType"></select></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold mb-1">Első nap</label><input type="date" class="form-control" id="recFrom"></div>
+          <div class="col-6"><label class="form-label small fw-semibold mb-1">Utolsó nap</label><input type="date" class="form-control" id="recTo"></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold mb-1">Megjegyzés</label><input class="form-control" id="recNote"></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="recApproved" checked><label class="form-check-label small" for="recApproved">Rögzítés jóváhagyottként</label></div>
+        <button class="btn btn-primary" onclick="adminRecord()"><i class="bi bi-save me-1"></i>Rögzítés</button>
+      </div>
+    </div>
+
+    <div id="adm-holidays" class="hidden">
+      <div class="d-flex flex-wrap gap-2 align-items-end mb-2">
+        <div><label class="form-label small fw-semibold mb-1">Év</label><select class="form-select form-select-sm" id="holYear" onchange="renderHolidays()"></select></div>
+        <div><label class="form-label small fw-semibold mb-1">Dátum</label><input type="date" class="form-control form-control-sm" id="holDate"></div>
+        <div><label class="form-label small fw-semibold mb-1">Megnevezés</label><input class="form-control form-control-sm" id="holName"></div>
+        <div><label class="form-label small fw-semibold mb-1">Típus</label><select class="form-select form-select-sm" id="holType">
+          <option>ünnepnap</option><option>pihenőnap</option><option>áthelyezett munkanap</option></select></div>
+        <button class="btn btn-primary btn-sm" onclick="addHoliday()"><i class="bi bi-plus"></i> Hozzáadás</button>
+      </div>
+      <div class="sp-card" style="max-width:640px"><table class="table table-sp align-middle mb-0">
+        <thead><tr><th>Dátum</th><th>Nap</th><th>Megnevezés</th><th>Típus</th><th></th></tr></thead><tbody id="holBody"></tbody></table></div>
+      <div class="small text-muted mt-2">Áthelyezett munkanap: szombati munkanap (dolgozós nap). Pihenőnap: áthelyezés miatt szabad hétköznap.</div>
+    </div>
+
+    <div id="adm-settings" class="hidden">
+      <div class="sp-card p-3" style="max-width:560px" id="setForm"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="sp-bottomnav" id="bottomNav"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/app.js"></script>
+<script>
+/* =====================================================================
+   Távollétkezelő – Special Portál
+   ===================================================================== */
+const TL = { leaves: [], view: 'home', pending: [] };
+
+const VIEWS = [
+  { id: 'home',     label: 'Saját',          icon: 'bi-house',            show: () => true },
+  { id: 'calendar', label: 'Naptár',         icon: 'bi-calendar3',        show: () => true },
+  { id: 'approve',  label: 'Jóváhagyás',     icon: 'bi-check2-square',    show: () => isLeader() || TL.isSubstitute },
+  { id: 'payroll',  label: 'Bérszámfejtés',  icon: 'bi-cash-coin',        show: () => canSeePayroll() },
+  { id: 'admin',    label: 'Adminisztráció', icon: 'bi-gear',             show: () => canManageProfiles() },
+];
+
+function activeLeaf(l) { return l.status !== 'rejected' && l.status !== 'cancelled'; }
+
+/* ---------- Indulás ---------- */
+(async function init() {
+  try {
+    const s = await spRequireLogin();
+    if (!s) return;
+    await spLoadCommon();
+    await loadLeaves();
+    await detectSubstitute();
+    document.getElementById('meName').textContent = SP.me.nev;
+    document.getElementById('meRole').textContent = [ROLE_LABEL[role()], SP.me.pozicio].filter(Boolean).join(' · ');
+    document.getElementById('meAvatar').textContent = (SP.me.nev || '?').trim().charAt(0).toUpperCase();
+    buildNav();
+    setupForms();
+    document.getElementById('loading').classList.add('hidden');
+    const start = (location.hash || '').replace('#', '');
+    switchView(VIEWS.some(v => v.id === start && v.show()) ? start : 'home');
+  } catch (e) { spError(e, 'Betöltési hiba'); }
+})();
+
+async function loadLeaves() {
+  const from = `${new Date().getFullYear() - 1}-01-01`;
+  TL.leaves = await spFetchAll(() => sb.from('leave_requests_visible').select('*').gte('veg_datum', from).order('kezdo_datum'));
+  await loadPending();
+}
+
+/* Helyettesítek-e ma valakit? (az adatbázis is ezt nézi) */
+async function detectSubstitute() {
+  const t = todayYmd();
+  TL.substituting = TL.leaves.filter(l => l.helyettes_email === SP.me.email && l.status === 'approved'
+                                       && l.tipus !== 'Home office' && l.kezdo_datum <= t && l.veg_datum >= t).map(l => l.user_email);
+  TL.isSubstitute = TL.substituting.length > 0;
+}
+
+/* Elbírálandó kérelmek: a táblából (az RLS a látható/elbírálható sorokat adja) */
+async function loadPending() {
+  if (!(isLeader() || TL.isSubstitute)) { TL.pending = []; return; }
+  const { data, error } = await sb.from('leave_requests').select('*').eq('status', 'pending_level1').neq('user_email', SP.me.email).order('created_at');
+  if (error) throw error;
+  TL.pending = (data || []).filter(r => canDecideLocal(r));
+}
+function canDecideLocal(r) {
+  if (isAdmin()) return true;
+  const t = profileByEmail(r.user_email);
+  const me = SP.me.email;
+  const subs = TL.substituting || [];
+  const bosses = [t?.boss_email, t?.jogosultsag === 'user' ? t?.manager_email : null].filter(Boolean);
+  return r.approver_email === me || bosses.includes(me) || subs.includes(r.approver_email) || bosses.some(b => subs.includes(b));
+}
+
+/* ---------- Navigáció ---------- */
+function buildNav() {
+  const vs = VIEWS.filter(v => v.show());
+  document.getElementById('topNav').innerHTML = vs.map(v =>
+    `<li class="nav-item"><a class="nav-link" href="#${v.id}" data-view="${v.id}"><i class="bi ${v.icon} me-1"></i>${v.label}${v.id === 'approve' ? ' <span class="badge rounded-pill text-bg-danger pend-count"></span>' : ''}</a></li>`).join('');
+  document.getElementById('bottomNav').innerHTML = vs.map(v =>
+    `<a href="#${v.id}" data-view="${v.id}"><i class="bi ${v.icon}"></i>${v.label}${v.id === 'approve' ? '<span class="badge rounded-pill text-bg-danger pend-count"></span>' : ''}</a>`).join('');
+  document.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); switchView(a.dataset.view); }));
+  updatePendingBadge();
+}
+function updatePendingBadge() {
+  document.querySelectorAll('.pend-count').forEach(b => { b.textContent = TL.pending.length || ''; });
+}
+function switchView(id) {
+  TL.view = id;
+  VIEWS.forEach(v => document.getElementById('view-' + v.id)?.classList.toggle('hidden', v.id !== id));
+  document.querySelectorAll('[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === id));
+  history.replaceState(null, '', '#' + id);
+  if (id === 'home') renderHome();
+  if (id === 'calendar') renderCalendar();
+  if (id === 'approve') renderApprove();
+  if (id === 'payroll') renderPayroll();
+  if (id === 'admin') renderAdmin();
+}
+async function refreshAll() {
+  await loadLeaves();
+  await detectSubstitute();
+  updatePendingBadge();
+  switchView(TL.view);
+}
+
+/* ---------- Szabadság-egyenleg ---------- */
+function leaveDaysInRange(l, from, to) {
+  const a = l.kezdo_datum > from ? l.kezdo_datum : from;
+  const b = l.veg_datum < to ? l.veg_datum : to;
+  return a > b ? 0 : countWorkdays(a, b);
+}
+function balanceFor(p, year, upTo = `${year}-12-31`) {
+  const mine = TL.leaves.filter(l => l.user_email === p.email);
+  const sum = (tipus, statuses) => mine.filter(l => l.tipus === tipus && statuses.includes(l.status))
+    .reduce((s, l) => s + leaveDaysInRange(l, `${year}-01-01`, upTo), 0);
+  const kSz = Number(p.eves_keret) || 0, kT = Number(p.tavalyi_keret) || 0;
+  const usedSz = sum('Szabadság', ['approved']), pendSz = sum('Szabadság', ['pending_level1']);
+  const usedT = sum('Tavalyi szabadság', ['approved']), pendT = sum('Tavalyi szabadság', ['pending_level1']);
+  return { kSz, kT, usedSz, pendSz, usedT, pendT, leftSz: kSz - usedSz - pendSz, leftT: kT - usedT - pendT };
+}
+
+/* ---------- Kezdőlap ---------- */
+async function renderHome() {
+  const y = new Date().getFullYear();
+  const b = balanceFor(SP.me, y);
+  let ho = null;
+  try {
+    const { data } = await sb.rpc('tk_ho_egyenleg', { p_honap: `${todayYmd().slice(0, 7)}-01` });
+    ho = Array.isArray(data) ? data[0] : data;
+  } catch (e) { console.warn(e); }
+  const myPending = TL.leaves.filter(l => l.user_email === SP.me.email && l.status === 'pending_level1').length;
+  document.getElementById('homeStats').innerHTML = `
+    <div class="col-6 col-md-3"><div class="sp-stat teal"><div class="l">Idei szabadság – még kivehető</div><div class="v">${b.leftSz}<span class="fs-6 text-muted"> / ${b.kSz} nap</span></div><div class="small text-muted">${b.usedSz} jóváhagyott${b.pendSz ? `, ${b.pendSz} függő` : ''}</div></div></div>
+    <div class="col-6 col-md-3"><div class="sp-stat teal"><div class="l">Tavalyi szabadság – még kivehető</div><div class="v">${b.leftT}<span class="fs-6 text-muted"> / ${b.kT} nap</span></div><div class="small text-muted">${b.usedT} jóváhagyott${b.pendT ? `, ${b.pendT} függő` : ''}</div></div></div>
+    <div class="col-6 col-md-3"><div class="sp-stat dark"><div class="l">Home office – ${HU_MONTHS[new Date().getMonth()]}</div><div class="v">${ho ? ho.felhasznalt : '–'}<span class="fs-6 text-muted"> / ${ho ? Number(ho.keret) : '–'} nap</span></div><div class="small text-muted">${ho ? (Number(ho.maradt) >= 0 ? `még ${Number(ho.maradt)} nap kereten belül` : 'kereten felül') : ''}</div></div></div>
+    <div class="col-6 col-md-3"><div class="sp-stat red"><div class="l">Függő kérelmeim</div><div class="v">${myPending}</div><div class="small text-muted">${TL.pending.length ? `${TL.pending.length} kérelem vár rád` : '&nbsp;'}</div></div></div>`;
+
+  // Évválasztó a saját kérelmekhez
+  const years = [...new Set(TL.leaves.filter(l => l.user_email === SP.me.email).map(l => Number(l.kezdo_datum.slice(0, 4))).concat([y]))].sort((a, b) => b - a);
+  const sel = document.getElementById('myYear');
+  const cur = sel.value || String(y);
+  sel.innerHTML = years.map(v => `<option ${String(v) === cur ? 'selected' : ''}>${v}</option>`).join('');
+  renderMyRequests();
+  renderTodayAway();
+  updateReqPreview();
+}
+
+function renderMyRequests() {
+  const y = document.getElementById('myYear').value;
+  const rows = TL.leaves.filter(l => l.user_email === SP.me.email && l.kezdo_datum.startsWith(y))
+    .sort((a, b) => b.kezdo_datum.localeCompare(a.kezdo_datum));
+  document.getElementById('myReqBody').innerHTML = rows.length ? rows.map(l => {
+    const t = leaveType(l.tipus);
+    const days = countWorkdays(l.kezdo_datum, l.veg_datum);
+    const who = l.status === 'pending_level1' && l.approver_email ? `<div class="text-muted" style="font-size:.7rem">${esc(nameOf(l.approver_email))}</div>` : '';
+    return `<tr>
+      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(l.tipus)}${l.kereten_feluli ? ' <span class="badge text-bg-light border">kereten felüli</span>' : ''}</td>
+      <td class="text-nowrap">${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}${l.helyettes_email ? `<div class="text-muted" style="font-size:.7rem">helyettes: ${esc(nameOf(l.helyettes_email))}</div>` : ''}</td>
+      <td class="text-center">${days}</td>
+      <td>${statusBadge(l.status)}${who}</td>
+      <td class="text-end">${l.status === 'pending_level1' ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nincs kérelem ebben az évben.</td></tr>';
+}
+
+function renderTodayAway() {
+  const t = todayYmd();
+  document.getElementById('todayLabel').textContent = `(${huDate(t)})`;
+  const list = TL.leaves.filter(l => activeLeaf(l) && l.kezdo_datum <= t && l.veg_datum >= t)
+    .filter(l => { const p = profileByEmail(l.user_email); return p && !p.rendszerfiok; })
+    .sort((a, b) => (a.nev || '').localeCompare(b.nev || '', 'hu'));
+  if (!isWorkday(t)) { document.getElementById('todayAway').innerHTML = '<span class="text-muted">Ma munkaszüneti nap van.</span>'; return; }
+  document.getElementById('todayAway').innerHTML = list.length ? list.map(l => {
+    const ty = leaveType(l.tipus);
+    return `<div class="d-flex align-items-center gap-2 py-1"><span class="lv-badge ${l.status !== 'approved' ? 'pending' : ''}" style="background:${ty.bg};color:${ty.fg}">${ty.code}</span><span class="fw-semibold">${esc(l.nev || nameOf(l.user_email))}</span><span class="text-muted ms-auto">${l.veg_datum !== t ? 'még ' + huDate(l.veg_datum) + '-ig' : 'ma'}</span></div>`;
+  }).join('') : '<span class="text-muted">Ma mindenki bent van.</span>';
+}
+
+/* ---------- Új kérelem ---------- */
+function setupForms() {
+  const opts = LEAVE_TYPES.map(t => `<option value="${esc(t.tipus)}">${esc(t.tipus)}</option>`).join('');
+  document.getElementById('reqType').innerHTML = opts;
+  document.getElementById('recType').innerHTML = opts;
+  const t = todayYmd();
+  ['reqFrom', 'reqTo'].forEach(id => { const el = document.getElementById(id); el.value = t; el.addEventListener('change', updateReqPreview); });
+  document.getElementById('reqFrom').addEventListener('change', () => {
+    const f = document.getElementById('reqFrom'), to = document.getElementById('reqTo');
+    if (to.value < f.value) to.value = f.value;
+  });
+  document.getElementById('reqType').addEventListener('change', updateReqPreview);
+  // Helyettes csak managernek
+  if (role() === 'manager') {
+    const cands = SP.profiles.filter(p => isActiveProfile(p) && p.email !== SP.me.email && ['manager', 'boss'].includes(p.jogosultsag));
+    document.getElementById('reqSubst').innerHTML = '<option value="">– nincs helyettes –</option>' + cands.map(p => `<option value="${esc(p.email)}">${esc(p.nev)} (${esc(ROLE_LABEL[p.jogosultsag])})</option>`).join('');
+    document.getElementById('reqSubstWrap').classList.remove('hidden');
+  }
+  ['calMonth', 'payMonth'].forEach(id => document.getElementById(id).value = todayYmd().slice(0, 7));
+  const teams = [...new Set(SP.profiles.map(p => p.csoport).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hu'));
+  document.getElementById('calTeam').innerHTML = '<option value="">Minden csapat</option>' + teams.map(c => `<option>${esc(c)}</option>`).join('');
+  document.getElementById('calLegend').innerHTML = LEAVE_TYPES.concat([MASKED_TYPE]).map(t => `<span><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(t.tipus)}</span>`).join('');
+}
+
+async function updateReqPreview() {
+  const tipus = document.getElementById('reqType').value;
+  const from = document.getElementById('reqFrom').value, to = document.getElementById('reqTo').value;
+  const box = document.getElementById('reqPreview');
+  const substWrap = document.getElementById('reqSubstWrap');
+  if (role() === 'manager') substWrap.classList.toggle('hidden', tipus === 'Home office');
+  if (!from || !to || to < from) { box.innerHTML = '<span class="text-danger">Adj meg érvényes időszakot.</span>'; return; }
+  const days = countWorkdays(from, to);
+  let html = `<i class="bi bi-calendar-check me-1"></i><strong>${days}</strong> munkanap`;
+  if (!days) html = '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i>A kiválasztott időszakban nincs munkanap.</span>';
+  if (tipus === 'Szabadság' || tipus === 'Tavalyi szabadság') {
+    const b = balanceFor(SP.me, Number(from.slice(0, 4)));
+    const left = tipus === 'Szabadság' ? b.leftSz : b.leftT;
+    html += ` · még kivehető: <strong>${left}</strong> nap`;
+    if (days > left) html += ` <span class="text-danger fw-semibold">– a keretnél többet kérsz</span>`;
+  }
+  if (tipus === 'Home office' && days) {
+    try {
+      const { data } = await sb.rpc('tk_ho_egyenleg', { p_honap: from.slice(0, 7) + '-01' });
+      const h = Array.isArray(data) ? data[0] : data;
+      if (h) {
+        const after = Number(h.felhasznalt) + days;
+        html += ` · ${HU_MONTHS[Number(from.slice(5, 7)) - 1]}: ${h.felhasznalt}/${Number(h.keret)} nap felhasználva`;
+        html += after > Number(h.keret)
+          ? `<div class="text-warning-emphasis mt-1"><i class="bi bi-info-circle me-1"></i>Ezzel túllépnéd a havi keretet, ezért a managered hagyja jóvá.</div>`
+          : `<div class="text-success mt-1"><i class="bi bi-lightning-charge me-1"></i>Kereten belül: automatikusan jóváhagyódik.</div>`;
+      }
+    } catch (e) { console.warn(e); }
+  }
+  const overlap = TL.leaves.find(l => l.user_email === SP.me.email && activeLeaf(l) && l.kezdo_datum <= to && l.veg_datum >= from);
+  if (overlap) html += `<div class="text-danger mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Erre az időszakra már van kérelmed (${esc(overlap.tipus)}, ${huDate(overlap.kezdo_datum)}).</div>`;
+  box.innerHTML = html;
+}
+
+async function submitRequest() {
+  const btn = document.getElementById('reqSubmit');
+  const tipus = document.getElementById('reqType').value;
+  const from = document.getElementById('reqFrom').value, to = document.getElementById('reqTo').value;
+  const note = document.getElementById('reqNote').value.trim();
+  const subst = role() === 'manager' && tipus !== 'Home office' ? document.getElementById('reqSubst').value : '';
+  if (!from || !to || to < from) return spToast('Adj meg érvényes időszakot.', 'danger');
+  const days = countWorkdays(from, to);
+  if (!days) return spToast('A kiválasztott időszakban nincs munkanap.', 'danger');
+  if (TL.leaves.some(l => l.user_email === SP.me.email && activeLeaf(l) && l.kezdo_datum <= to && l.veg_datum >= from))
+    return spToast('Erre az időszakra már van kérelmed. Előbb vond vissza a régit.', 'danger');
+  btn.disabled = true;
+  try {
+    const row = { user_email: SP.me.email, tipus, kezdo_datum: from, veg_datum: to,
+                  oraszam: days * (Number(SP.me.munkaido_keret) || 8), megjegyzes: note || null, helyettes_email: subst || null };
+    const { data, error } = await sb.from('leave_requests').insert(row).select().single();
+    if (error) throw error;
+    if (data.status === 'approved') {
+      spToast(`<strong>${esc(tipus)}</strong> rögzítve és jóváhagyva (${days} nap).`);
+    } else {
+      spToast(`Kérelem elküldve, <strong>${esc(nameOf(data.approver_email))}</strong> bírálja el.`);
+      const period = `${huDate(from)}${to !== from ? ' – ' + huDate(to) : ''}`;
+      spSendEmail(data.approver_email, `Új távollét-kérelem: ${SP.me.nev} (${tipus})`,
+        `${SP.me.nev} ${tipus} kérelmet küldött: ${period} (${days} munkanap).`,
+        spMailHtml('Új kérelem vár az elbírálásodra', [`<strong>${esc(SP.me.nev)}</strong> kérelmet küldött.`, `${esc(tipus)}: <strong>${period}</strong> (${days} munkanap)${data.kereten_feluli ? ' – kereten felüli HO' : ''}`, note ? `Megjegyzés: <em>${esc(note)}</em>` : '']));
+    }
+    document.getElementById('reqNote').value = '';
+    document.getElementById('reqFrom').value = todayYmd();
+    document.getElementById('reqTo').value = todayYmd();
+    await refreshAll();
+  } catch (e) { spError(e, 'A kérelem nem ment el'); }
+  finally { btn.disabled = false; }
+}
+
+async function cancelMine(id) {
+  if (!await spConfirm('Kérelem visszavonása', 'Biztosan visszavonod ezt a kérelmet?', 'Visszavonás', 'btn-danger')) return;
+  try {
+    const { error } = await sb.from('leave_requests').update({ status: 'cancelled' }).eq('id', id);
+    if (error) throw error;
+    spToast('Kérelem visszavonva.');
+    await refreshAll();
+  } catch (e) { spError(e, 'Nem sikerült visszavonni'); }
+}
+
+/* ---------- Havi mátrix (naptár és bérszámfejtés közös) ---------- */
+function shiftMonth(which, d) {
+  const el = document.getElementById(which === 'cal' ? 'calMonth' : 'payMonth');
+  const [y, m] = el.value.split('-').map(Number);
+  const dt = new Date(y, m - 1 + d, 1);
+  el.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+  which === 'cal' ? renderCalendar() : renderPayroll();
+}
+function monthInfo(val) {
+  const [y, m] = val.split('-').map(Number);
+  const n = new Date(y, m, 0).getDate();
+  const start = `${val}-01`, end = `${val}-${String(n).padStart(2, '0')}`;
+  const days = Array.from({ length: n }, (_, i) => `${val}-${String(i + 1).padStart(2, '0')}`);
+  return { y, m, n, start, end, days };
+}
+function peopleInMonth(mi, team = '') {
+  return SP.profiles.filter(p => {
+    if (/^inakt/i.test(p.statusz || '') && !p.kilepett) return false;
+    if (p.belepett && String(p.belepett).slice(0, 10) > mi.end) return false;
+    if (p.kilepett && String(p.kilepett).slice(0, 10) < mi.start) return false;
+    return !team || p.csoport === team;
+  });
+}
+function dayMap(p, mi, approvedOnly = false) {
+  const map = {};
+  TL.leaves.filter(l => l.user_email === p.email && activeLeaf(l) && (!approvedOnly || l.status === 'approved')
+                     && l.kezdo_datum <= mi.end && l.veg_datum >= mi.start)
+    .forEach(l => mi.days.forEach(d => {
+      if (d >= l.kezdo_datum && d <= l.veg_datum && isWorkday(d)) {
+        if (!map[d] || l.tipus !== 'Home office') map[d] = { l, t: leaveType(l.tipus), pending: l.status !== 'approved' };
+      }
+    }));
+  return map;
+}
+function dayHeaders(mi) {
+  const t = todayYmd();
+  return mi.days.map(d => {
+    const off = !isWorkday(d);
+    const nm = SP.holidayNames?.get(d);
+    return `<th class="day ${d === t ? 'today' : off ? 'off' : ''}" ${nm ? `title="${esc(nm)}"` : ''}>${Number(d.slice(8))}<div style="font-weight:500;font-size:.6rem">${HU_DAYS_SHORT[parseYmd(d).getDay()]}</div></th>`;
+  }).join('');
+}
+function dayCells(p, mi, map) {
+  return mi.days.map(d => {
+    const off = !isWorkday(d);
+    const x = map[d];
+    const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(x.l.tipus)}${x.pending ? ' (függő)' : ''}">${x.t.code}</span>` : '';
+    return `<td class="day ${off ? 'off' : ''}">${badge}</td>`;
+  }).join('');
+}
+function selRow(tr) { const was = tr.classList.contains('sel'); tr.parentElement.querySelectorAll('tr').forEach(r => r.classList.remove('sel')); if (!was) tr.classList.add('sel'); }
+
+function renderCalendar() {
+  const mi = monthInfo(document.getElementById('calMonth').value);
+  const team = document.getElementById('calTeam').value;
+  const people = peopleInMonth(mi, team);
+  const groups = {};
+  people.forEach(p => (groups[p.csoport || 'Egyéb'] ||= []).push(p));
+  let body = '';
+  Object.keys(groups).sort((a, b) => a.localeCompare(b, 'hu')).forEach(g => {
+    body += `<tr class="grp"><td colspan="${mi.n + 1}">${esc(g)}</td></tr>`;
+    groups[g].forEach(p => { body += `<tr onclick="selRow(this)"><td class="col-name" title="${esc(p.nev)}">${esc(p.nev)}</td>${dayCells(p, mi, dayMap(p, mi))}</tr>`; });
+  });
+  document.getElementById('calTable').innerHTML = `<thead><tr><th class="col-name">${HU_MONTHS[mi.m - 1]} ${mi.y}</th>${dayHeaders(mi)}</tr></thead><tbody>${body || `<tr><td colspan="${mi.n + 1}" class="text-muted py-4">Nincs megjeleníthető munkatárs.</td></tr>`}</tbody>`;
+  scrollToToday('calTable');
+}
+/* Mobilon a mai naphoz görget */
+function scrollToToday(tableId) {
+  const th = document.querySelector(`#${tableId} th.today`);
+  const wrap = document.getElementById(tableId).parentElement;
+  if (th && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = Math.max(0, th.offsetLeft - 200);
+}
+
+/* ---------- Jóváhagyás ---------- */
+function renderApprove() {
+  const rows = TL.pending;
+  document.getElementById('apprBody').innerHTML = rows.length ? rows.map(r => {
+    const t = leaveType(r.tipus);
+    const days = countWorkdays(r.kezdo_datum, r.veg_datum);
+    const viaSub = r.approver_email && r.approver_email !== SP.me.email ? `<div><span class="badge text-bg-light border" style="font-size:.65rem">${(TL.substituting || []).includes(r.approver_email) ? 'Helyettesítés: ' + esc(nameOf(r.approver_email)) + ' nevében' : 'Jóváhagyó: ' + esc(nameOf(r.approver_email))}</span></div>` : '';
+    const b = (r.tipus === 'Szabadság' || r.tipus === 'Tavalyi szabadság') ? (() => { const p = profileByEmail(r.user_email); if (!p) return ''; const x = balanceFor(p, Number(r.kezdo_datum.slice(0, 4))); return `<div class="text-muted" style="font-size:.7rem">utána még: ${r.tipus === 'Szabadság' ? x.leftSz : x.leftT} nap</div>`; })() : '';
+    return `<tr>
+      <td class="fw-semibold">${esc(r.nev || nameOf(r.user_email))}${viaSub}</td>
+      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(r.tipus)}${r.kereten_feluli ? '<div><span class="badge text-bg-warning" style="font-size:.65rem">kereten felüli HO</span></div>' : ''}</td>
+      <td class="text-nowrap">${huDate(r.kezdo_datum)}${r.veg_datum !== r.kezdo_datum ? ' – ' + huDate(r.veg_datum) : ''}${r.helyettes_email ? `<div class="text-muted" style="font-size:.7rem">helyettes: ${esc(nameOf(r.helyettes_email))}</div>` : ''}</td>
+      <td class="text-center">${days}${b}</td>
+      <td class="small">${esc(r.megjegyzes || '')}</td>
+      <td class="small text-muted text-nowrap">${huDateTime(r.created_at)}</td>
+      <td class="text-end text-nowrap">
+        <button class="btn btn-sm btn-success py-0" onclick="decide('${r.id}','approved')"><i class="bi bi-check-lg"></i> Jóváhagyás</button>
+        <button class="btn btn-sm btn-outline-danger py-0" onclick="decide('${r.id}','rejected')"><i class="bi bi-x-lg"></i></button>
+      </td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nincs jóváhagyásra váró kérelem.</td></tr>';
+
+  // Közelgő jóváhagyott távollétek a csapatomban
+  const t = todayYmd();
+  const mine = (p) => p && (p.manager_email === SP.me.email || p.boss_email === SP.me.email || isAdmin());
+  const up = TL.leaves.filter(l => l.status === 'approved' && l.veg_datum >= t && l.user_email !== SP.me.email && l.tipus !== 'Home office' && mine(profileByEmail(l.user_email)))
+    .sort((a, b) => a.kezdo_datum.localeCompare(b.kezdo_datum)).slice(0, 60);
+  document.getElementById('upcomingBody').innerHTML = up.length ? up.map(l => {
+    const ty = leaveType(l.tipus);
+    return `<tr><td class="fw-semibold">${esc(l.nev)}</td><td><span class="lv-badge" style="background:${ty.bg};color:${ty.fg}">${ty.code}</span> ${esc(l.tipus)}</td>
+      <td class="text-nowrap">${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}</td>
+      <td class="text-center">${countWorkdays(l.kezdo_datum, l.veg_datum)}</td>
+      <td class="small text-muted">${esc(l.final_approver_email ? nameOf(l.final_approver_email) : 'automatikus')}</td>
+      <td class="text-end">${l.kezdo_datum > t ? `<button class="btn btn-sm btn-outline-secondary py-0" onclick="decide('${l.id}','cancelled')">Visszavonás</button>` : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">Nincs közelgő távollét.</td></tr>';
+}
+
+async function decide(id, status) {
+  const r = TL.pending.find(x => x.id === id) || TL.leaves.find(x => x.id === id);
+  if (!r) return;
+  let reason = '';
+  if (status !== 'approved') {
+    const title = status === 'rejected' ? 'Kérelem elutasítása' : 'Jóváhagyott távollét visszavonása';
+    const ok = await spConfirm(title, `<p class="small mb-2"><strong>${esc(r.nev)}</strong> – ${esc(r.tipus)}, ${huDate(r.kezdo_datum)}${r.veg_datum !== r.kezdo_datum ? ' – ' + huDate(r.veg_datum) : ''}</p>
+      <label class="form-label small fw-semibold">Indoklás (a munkatárs e-mailben megkapja)</label><textarea class="form-control" id="decReason" rows="2"></textarea>`, status === 'rejected' ? 'Elutasítás' : 'Visszavonás', 'btn-danger');
+    if (!ok) return;
+    reason = (document.getElementById('decReason')?.value || '').trim();
+  }
+  try {
+    const upd = { status };
+    if (reason) upd.megjegyzes = [r.megjegyzes, `Elbírálás: ${reason}`].filter(Boolean).join(' | ');
+    const { error } = await sb.from('leave_requests').update(upd).eq('id', id);
+    if (error) throw error;
+    const period = `${huDate(r.kezdo_datum)}${r.veg_datum !== r.kezdo_datum ? ' – ' + huDate(r.veg_datum) : ''}`;
+    if (status === 'approved') {
+      spToast(`Jóváhagyva: ${esc(r.nev)}`);
+      spSendEmail(r.user_email, `Kérelem jóváhagyva: ${r.tipus} (${period})`, `${r.tipus} kérelmedet (${period}) ${SP.me.nev} jóváhagyta.`,
+        spMailHtml('Kérelmed jóváhagyva', [`${esc(r.tipus)}: <strong>${period}</strong>`, `Jóváhagyta: ${esc(SP.me.nev)}`], '#16a34a'));
+      if (r.helyettes_email) spSendEmail(r.helyettes_email, `Helyettesítés: ${r.nev} (${period})`, `${r.nev} távollétének idejére (${period}) te vagy a helyettese.`,
+        spMailHtml('Helyettesítés', [`<strong>${esc(r.nev)}</strong> távol lesz: <strong>${period}</strong>.`, 'Erre az időre te bírálod el a hozzá érkező kérelmeket.']));
+    } else {
+      spToast(status === 'rejected' ? 'Kérelem elutasítva.' : 'Távollét visszavonva.', 'secondary');
+      spSendEmail(r.user_email, `Kérelem ${status === 'rejected' ? 'elutasítva' : 'visszavonva'}: ${r.tipus} (${period})`, `${r.tipus} (${period}) – ${reason}`,
+        spMailHtml(status === 'rejected' ? 'Kérelmed elutasítva' : 'Jóváhagyott távolléted visszavonva', [`${esc(r.tipus)}: <strong>${period}</strong>`, reason ? `Indoklás: <em>${esc(reason)}</em>` : '', `Döntött: ${esc(SP.me.nev)}`], '#E73332'));
+    }
+    await refreshAll();
+  } catch (e) { spError(e, 'A döntés nem ment el'); }
+}
+
+/* ---------- Bérszámfejtés ---------- */
+const PAY_TYPES = LEAVE_TYPES.map(t => t.tipus);
+function payrollData() {
+  const mi = monthInfo(document.getElementById('payMonth').value);
+  const people = peopleInMonth(mi).sort((a, b) => a.nev.localeCompare(b.nev, 'hu'));
+  return { mi, rows: people.map(p => {
+    const counts = Object.fromEntries(PAY_TYPES.map(t => [t, 0]));
+    TL.leaves.filter(l => l.user_email === p.email && l.status === 'approved' && l.kezdo_datum <= mi.end && l.veg_datum >= mi.start)
+      .forEach(l => { if (counts[l.tipus] !== undefined) counts[l.tipus] += leaveDaysInRange(l, mi.start, mi.end); });
+    const b = balanceFor(p, mi.y, mi.end);
+    return { p, counts, leftSz: b.kSz - b.usedSz, leftT: b.kT - b.usedT, map: dayMap(p, mi, true) };
+  }) };
+}
+function renderPayroll() {
+  const { mi, rows } = payrollData();
+  const typeHead = LEAVE_TYPES.map(t => `<th class="sum" title="${esc(t.tipus)}"><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span></th>`).join('');
+  const body = rows.map(r => `<tr onclick="selRow(this)"><td class="col-name" title="${esc(r.p.nev)}">${esc(r.p.nev)}</td>
+    <td class="sum text-muted">${Number(r.p.eves_keret) || 0}</td><td class="sum ${r.leftSz <= 0 ? 'text-red' : 'text-teal'}">${r.leftSz}</td><td class="sum ${r.leftT <= 0 ? 'text-muted' : 'text-teal'}">${r.leftT}</td>
+    ${PAY_TYPES.map(t => `<td class="sum ${r.counts[t] ? '' : 'text-muted'}">${r.counts[t] || '–'}</td>`).join('')}
+    ${dayCells(r.p, mi, r.map)}</tr>`).join('');
+  document.getElementById('payTable').innerHTML = `<thead><tr><th class="col-name">${HU_MONTHS[mi.m - 1]} ${mi.y}</th>
+    <th class="sum">Éves<br>keret</th><th class="sum">Még<br>kiv.</th><th class="sum">Tavalyi<br>még kiv.</th>${typeHead}${dayHeaders(mi)}</tr></thead>
+    <tbody>${body || `<tr><td colspan="${mi.n + 11}" class="text-muted py-4">Nincs adat.</td></tr>`}</tbody>`;
+}
+function exportPayrollCsv() {
+  const { mi, rows } = payrollData();
+  const head = ['Név', 'E-mail', 'Csapat', 'Éves keret', 'Még kivehető', 'Tavalyi még kivehető', ...PAY_TYPES, ...mi.days.map(d => d.slice(8))];
+  const lines = [head].concat(rows.map(r => [r.p.nev, r.p.email, r.p.csoport || '', Number(r.p.eves_keret) || 0, r.leftSz, r.leftT,
+    ...PAY_TYPES.map(t => r.counts[t]), ...mi.days.map(d => r.map[d] ? r.map[d].t.code : (isWorkday(d) ? '' : '-'))]));
+  const csv = '﻿' + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `berszamfejtes_${mi.y}-${String(mi.m).padStart(2, '0')}.csv`;
+  a.click();
+}
+
+/* ---------- Adminisztráció ---------- */
+let ADM_SUB = 'people';
+function renderAdmin() {
+  document.querySelectorAll('#adminTabs .admin-only').forEach(li => li.classList.toggle('hidden', !isAdmin()));
+  document.querySelectorAll('#adminTabs a').forEach(a => a.onclick = (ev) => { ev.preventDefault(); ADM_SUB = a.dataset.sub; renderAdmin(); });
+  document.querySelectorAll('#adminTabs a').forEach(a => a.classList.toggle('active', a.dataset.sub === ADM_SUB));
+  ['people', 'record', 'holidays', 'settings'].forEach(s => document.getElementById('adm-' + s).classList.toggle('hidden', s !== ADM_SUB));
+  if (ADM_SUB === 'people') renderPeople();
+  if (ADM_SUB === 'record') renderRecordForm();
+  if (ADM_SUB === 'holidays') renderHolidays();
+  if (ADM_SUB === 'settings') renderSettings();
+}
+
+function renderPeople() {
+  const q = document.getElementById('pplSearch').value.trim().toLowerCase();
+  const f = document.getElementById('pplFilter').value;
+  const list = SP.profiles.filter(p => {
+    const act = isActiveProfile(p);
+    if (f === 'active' && !act) return false;
+    if (f === 'inactive' && act) return false;
+    return !q || (p.nev || '').toLowerCase().includes(q) || p.email.includes(q);
+  });
+  document.getElementById('pplCount').textContent = `${list.length} fő`;
+  document.getElementById('pplBody').innerHTML = list.length ? list.map(p => `
+    <tr style="cursor:pointer" onclick="editPerson('${p.id}')">
+      <td class="fw-semibold">${esc(p.nev)}${p.pozicio ? `<div class="text-muted" style="font-size:.7rem">${esc(p.pozicio)}</div>` : ''}</td>
+      <td class="small">${esc(p.email)}${p.user_id ? '' : ' <span class="badge text-bg-light border" title="Még nem lépett be">nem lépett be</span>'}</td>
+      <td class="small">${esc(p.csoport || '')}</td>
+      <td class="small">${esc(ROLE_LABEL[p.jogosultsag] || p.jogosultsag)}${p.latott_fulek ? `<div class="text-muted" style="font-size:.65rem">${esc(p.latott_fulek)}</div>` : ''}</td>
+      <td class="small">${esc(p.manager_email ? nameOf(p.manager_email) : (p.jogosultsag === 'manager' ? '→ ' + nameOf(p.boss_email) : ''))}</td>
+      <td class="text-center">${Number(p.eves_keret) || 0}</td><td class="text-center">${Number(p.tavalyi_keret) || 0}</td>
+      <td class="text-center">${p.ho_keret_havi ?? `<span class="text-muted">${esc(SP.settings.ho_havi_keret || '10')}</span>`}</td>
+      <td>${isActiveProfile(p) ? '<span class="badge text-bg-success">aktív</span>' : `<span class="badge text-bg-secondary">${p.kilepett ? 'kilépett ' + huDate(p.kilepett) : esc(p.statusz)}</span>`}</td>
+      <td class="text-end"><i class="bi bi-pencil text-muted"></i></td></tr>`).join('')
+    : '<tr><td colspan="10" class="text-center text-muted py-4">Nincs találat. Az „Új munkatárs” gombbal vehetsz fel kollégát.</td></tr>';
+}
+
+const TAB_OPTIONS = ['Adminisztráció', 'Bérszámfejtés', 'Projekt Admin', 'Teljes betekintés'];
+function editPerson(id) {
+  const p = id ? SP.allProfiles.find(x => x.id === id) : { jogosultsag: 'user', statusz: 'aktív', munkaido_keret: 8, eves_keret: 0, tavalyi_keret: 0 };
+  const teams = (SP.settings.csapatok || 'Rendezvényszervezők,Kreatívok').split(',').map(s => s.trim()).filter(Boolean).concat(['Vezetőség']);
+  const leaders = SP.profiles.filter(x => isActiveProfile(x) && ['manager', 'boss'].includes(x.jogosultsag) && x.id !== p.id);
+  const bosses = SP.profiles.filter(x => isActiveProfile(x) && x.jogosultsag === 'boss' && x.id !== p.id);
+  const defBoss = p.boss_email || (bosses.length === 1 ? bosses[0].email : '');
+  const tabs = (p.latott_fulek || '').split(',').map(s => s.trim()).filter(Boolean);
+  const opt = (v, cur, label = v) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
+  const html = `
+    <div class="row g-2">
+      <div class="col-md-6"><label class="form-label small fw-semibold mb-1">Név *</label><input class="form-control" id="pNev" value="${esc(p.nev || '')}"></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold mb-1">E-mail (Google-fiók) *</label><input class="form-control" id="pEmail" value="${esc(p.email || '')}" placeholder="nev@specialevent.hu"></div>
+      <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Csapat</label><select class="form-select" id="pCsoport"><option value="">–</option>${teams.map(t => opt(t, p.csoport)).join('')}</select></div>
+      <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Pozíció</label><input class="form-control" id="pPozicio" value="${esc(p.pozicio || '')}" placeholder="pl. Pénzügyi igazgató"></div>
+      <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Szerep</label><select class="form-select" id="pRole">${['user', 'manager', 'boss', 'admin'].map(r => opt(r, p.jogosultsag, ROLE_LABEL[r])).join('')}</select></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold mb-1">Manager <span class="text-muted fw-normal">(munkatársnál)</span></label><select class="form-select" id="pManager"><option value="">–</option>${leaders.map(x => opt(x.email, p.manager_email, `${x.nev} (${ROLE_LABEL[x.jogosultsag]})`)).join('')}</select></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold mb-1">Boss</label><select class="form-select" id="pBoss"><option value="">–</option>${bosses.map(x => opt(x.email, defBoss, x.nev)).join('')}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label small fw-semibold mb-1">Éves keret (nap)</label><input type="number" step="0.5" class="form-control" id="pEves" value="${Number(p.eves_keret) || 0}"></div>
+      <div class="col-6 col-md-3"><label class="form-label small fw-semibold mb-1">Tavalyi keret (nap)</label><input type="number" step="0.5" class="form-control" id="pTavalyi" value="${Number(p.tavalyi_keret) || 0}"></div>
+      <div class="col-6 col-md-3"><label class="form-label small fw-semibold mb-1">HO / hó <span class="text-muted fw-normal">(üres: ${esc(SP.settings.ho_havi_keret || '10')})</span></label><input type="number" step="1" class="form-control" id="pHo" value="${p.ho_keret_havi ?? ''}"></div>
+      <div class="col-6 col-md-3"><label class="form-label small fw-semibold mb-1">Napi munkaidő (óra)</label><input type="number" step="0.5" class="form-control" id="pMunkaido" value="${Number(p.munkaido_keret) || 8}"></div>
+      <div class="col-6 col-md-4"><label class="form-label small fw-semibold mb-1">Belépés</label><input type="date" class="form-control" id="pBelepett" value="${p.belepett ? String(p.belepett).slice(0, 10) : ''}"></div>
+      <div class="col-6 col-md-4"><label class="form-label small fw-semibold mb-1">Kilépés</label><input type="date" class="form-control" id="pKilepett" value="${p.kilepett ? String(p.kilepett).slice(0, 10) : ''}"></div>
+      <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Állapot</label><select class="form-select" id="pStatusz">${['aktív', 'tartósan távol', 'inaktív'].map(s => opt(s, p.statusz)).join('')}</select></div>
+      <div class="col-12"><label class="form-label small fw-semibold mb-1">Extra fülek</label><div class="d-flex flex-wrap gap-3">
+        ${TAB_OPTIONS.map((t, i) => `<div class="form-check"><input class="form-check-input pTab" type="checkbox" id="pTab${i}" value="${esc(t)}" ${tabs.includes(t) ? 'checked' : ''}><label class="form-check-label small" for="pTab${i}">${esc(t)}</label></div>`).join('')}
+      </div><div class="form-text">Adminisztráció: munkatársak kezelése · Bérszámfejtés: havi összesítő · Projekt Admin: projektnyilvántartás-admin · Teljes betekintés: mindenki részletes adatai.</div></div>
+    </div>`;
+  spModal(id ? 'Munkatárs szerkesztése' : 'Új munkatárs', html,
+    `<button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Mégse</button><button class="btn btn-primary btn-sm" onclick="savePerson(${id ? `'${id}'` : 'null'})"><i class="bi bi-save me-1"></i>Mentés</button>`, 'modal-lg');
+}
+
+async function savePerson(id) {
+  const v = (x) => document.getElementById(x).value.trim();
+  const num = (x, def = 0) => { const s = v(x); return s === '' ? def : Number(s.replace(',', '.')); };
+  const row = {
+    nev: v('pNev'), email: normEmail(v('pEmail')), csoport: v('pCsoport') || null, pozicio: v('pPozicio') || null,
+    jogosultsag: v('pRole'), manager_email: v('pManager') || null, boss_email: v('pBoss') || null,
+    eves_keret: num('pEves'), tavalyi_keret: num('pTavalyi'), ho_keret_havi: v('pHo') === '' ? null : num('pHo'),
+    munkaido_keret: num('pMunkaido', 8), belepett: v('pBelepett') || null, kilepett: v('pKilepett') || null, statusz: v('pStatusz'),
+    latott_fulek: [...document.querySelectorAll('.pTab:checked')].map(c => c.value).join(', ') || null,
+  };
+  if (!row.nev) return spToast('Add meg a nevet.', 'danger');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email)) return spToast('Érvénytelen e-mail cím.', 'danger');
+  if (row.jogosultsag === 'user' && !row.manager_email) {
+    if (!await spConfirm('Nincs manager', 'Ennek a munkatársnak nincs managere megadva, így a kérelmei a bosshoz kerülnek. Így mented?', 'Mentés')) return;
+  }
+  if (row.manager_email === row.email) return spToast('Saját magának nem lehet managere.', 'danger');
+  try {
+    const q = id ? sb.from('profiles').update(row).eq('id', id) : sb.from('profiles').insert(row);
+    const { error } = await q;
+    if (error) throw error;
+    spCloseModal();
+    spToast(id ? 'Munkatárs mentve.' : `<strong>${esc(row.nev)}</strong> felvéve.`);
+    await spLoadCommon();
+    renderPeople();
+  } catch (e) {
+    if (String(e.message || '').includes('duplicate')) spToast('Ezzel az e-mail címmel már van munkatárs.', 'danger');
+    else spError(e, 'Nem sikerült menteni');
+  }
+}
+
+function renderRecordForm() {
+  const sel = document.getElementById('recPerson');
+  sel.innerHTML = SP.profiles.filter(p => isActiveProfile(p)).map(p => `<option value="${esc(p.email)}">${esc(p.nev)}</option>`).join('');
+  if (!document.getElementById('recFrom').value) { document.getElementById('recFrom').value = todayYmd(); document.getElementById('recTo').value = todayYmd(); }
+}
+async function adminRecord() {
+  const email = document.getElementById('recPerson').value;
+  const tipus = document.getElementById('recType').value;
+  const from = document.getElementById('recFrom').value, to = document.getElementById('recTo').value;
+  if (!email || !from || !to || to < from) return spToast('Adj meg munkatársat és érvényes időszakot.', 'danger');
+  const p = profileByEmail(email);
+  const days = countWorkdays(from, to);
+  try {
+    const row = { user_email: email, tipus, kezdo_datum: from, veg_datum: to, oraszam: days * (Number(p?.munkaido_keret) || 8),
+                  megjegyzes: document.getElementById('recNote').value.trim() || null,
+                  status: document.getElementById('recApproved').checked ? 'approved' : 'pending_level1' };
+    const { data, error } = await sb.from('leave_requests').insert(row).select().single();
+    if (error) throw error;
+    spToast(`Rögzítve: ${esc(p?.nev || email)} – ${esc(tipus)} (${STATUS_LABEL[data.status]?.t || data.status}).`);
+    document.getElementById('recNote').value = '';
+    await loadLeaves();
+  } catch (e) { spError(e, 'Nem sikerült rögzíteni'); }
+}
+
+function renderHolidays() {
+  const sel = document.getElementById('holYear');
+  const y = new Date().getFullYear();
+  if (!sel.value) sel.innerHTML = [y - 1, y, y + 1, y + 2].map(v => `<option ${v === Math.max(y, 2027) ? 'selected' : ''}>${v}</option>`).join('');
+  const yr = sel.value;
+  const list = [...SP.holidays.entries()].filter(([d]) => d.startsWith(yr)).sort();
+  document.getElementById('holBody').innerHTML = list.length ? list.map(([d, t]) => `<tr><td>${huDate(d)}</td><td>${HU_DAYS_SHORT[parseYmd(d).getDay()]}</td><td>${esc(SP.holidayNames.get(d) || '')}</td>
+    <td><span class="badge ${t === 'áthelyezett munkanap' ? 'text-bg-warning' : 'text-bg-light border'}">${esc(t)}</span></td>
+    <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0" onclick="delHoliday('${d}')"><i class="bi bi-trash"></i></button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="text-center text-muted py-3">Erre az évre nincs felvett nap.</td></tr>';
+}
+async function addHoliday() {
+  const datum = document.getElementById('holDate').value;
+  if (!datum) return spToast('Adj meg dátumot.', 'danger');
+  try {
+    const { error } = await sb.from('holidays').upsert({ datum, nev: document.getElementById('holName').value.trim() || null, tipus: document.getElementById('holType').value }, { onConflict: 'datum' });
+    if (error) throw error;
+    document.getElementById('holName').value = '';
+    await spLoadCommon(); renderHolidays(); spToast('Mentve.');
+  } catch (e) { spError(e, 'Nem sikerült menteni'); }
+}
+async function delHoliday(d) {
+  if (!await spConfirm('Törlés', `Törlöd a(z) ${huDate(d)} napot?`, 'Törlés', 'btn-danger')) return;
+  try {
+    const { error } = await sb.from('holidays').delete().eq('datum', d);
+    if (error) throw error;
+    await spLoadCommon(); renderHolidays();
+  } catch (e) { spError(e, 'Nem sikerült törölni'); }
+}
+
+const SETTINGS_UI = [
+  { key: 'ho_havi_keret', label: 'Havi HO-keret (munkanap)', type: 'number', help: 'Alapérték; munkatársanként felülírható.' },
+  { key: 'ho_auto_jovahagyas', label: 'HO automatikus jóváhagyása kereten belül', type: 'bool' },
+  { key: 'rogzitesi_ablak_nap', label: 'Munkaidő-rögzítés: hány előző munkanap rögzíthető', type: 'number' },
+  { key: 'kategoria_kotelezo', label: 'Munkaidő: kötelező tevékenységkategória', type: 'bool' },
+  { key: 'nyitas_buntetlen_havonta', label: 'Büntetlen nyitás havonta', type: 'number' },
+  { key: 'csapatok', label: 'Csapatok (vesszővel elválasztva)', type: 'text' },
+];
+function renderSettings() {
+  document.getElementById('setForm').innerHTML = SETTINGS_UI.map(s => s.type === 'bool'
+    ? `<div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="set_${s.key}" ${SP.settings[s.key] === 'true' ? 'checked' : ''}><label class="form-check-label small fw-semibold" for="set_${s.key}">${esc(s.label)}</label></div>`
+    : `<div class="mb-3"><label class="form-label small fw-semibold mb-1">${esc(s.label)}</label><input type="${s.type}" class="form-control" id="set_${s.key}" value="${esc(SP.settings[s.key] ?? '')}">${s.help ? `<div class="form-text">${esc(s.help)}</div>` : ''}</div>`
+  ).join('') + '<button class="btn btn-primary" onclick="saveSettings()"><i class="bi bi-save me-1"></i>Mentés</button>';
+}
+async function saveSettings() {
+  const rows = SETTINGS_UI.map(s => {
+    const el = document.getElementById('set_' + s.key);
+    return { key: s.key, value: s.type === 'bool' ? String(el.checked) : el.value.trim() };
+  });
+  try {
+    const { error } = await sb.from('system_settings').upsert(rows, { onConflict: 'key' });
+    if (error) throw error;
+    await spLoadCommon(); spToast('Beállítások mentve.');
+  } catch (e) { spError(e, 'Nem sikerült menteni'); }
+}
+</script>
+</body>
+</html>

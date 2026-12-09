@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Special Portál</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Special Portál">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/arculat.css" rel="stylesheet">
+  <link href="assets/portal.css" rel="stylesheet">
+  <style>
+    .hub { max-width: 480px; margin: 0 auto; padding: 28px 16px; }
+    .app-card { display: flex; align-items: center; gap: 16px; padding: 18px; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+    .app-card:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -12px rgba(15,23,42,.25); }
+    .app-icon { width: 54px; height: 54px; min-width: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff; }
+    .app-card.disabled { opacity: .55; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="hub">
+    <div class="text-center mb-4"><img src="assets/logo-480.png" alt="Special Event" style="width:230px"></div>
+    <div id="loading" class="sp-loading"><div class="spinner-border text-secondary"></div><div class="mt-2 small fw-semibold">Munkamenet ellenőrzése…</div></div>
+    <div id="content" class="hidden">
+      <div class="sp-card d-flex align-items-center justify-content-between p-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="sp-avatar" id="avatar">?</div>
+          <div><div class="small text-muted">Üdv,</div><div class="fw-bold" id="userName"></div></div>
+        </div>
+        <button class="btn btn-light btn-sm text-danger" onclick="spLogout()" title="Kijelentkezés"><i class="bi bi-box-arrow-right"></i></button>
+      </div>
+      <div class="sp-section-title">Alkalmazások</div>
+      <a href="tavollet.html" class="sp-card app-card mb-3">
+        <div class="app-icon" style="background:var(--se-teal)"><i class="bi bi-calendar2-week"></i></div>
+        <div class="flex-grow-1"><div class="fw-bold">Távollétkezelő</div><div class="small text-muted">Szabadság, home office, betegszabadság, jóváhagyások</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+      <a href="projektnyilvantartas.html" class="sp-card app-card disabled" id="pnCard">
+        <div class="app-icon" style="background:var(--se-red)"><i class="bi bi-clock-history"></i></div>
+        <div class="flex-grow-1"><div class="fw-bold">Projektnyilvántartás</div><div class="small text-muted">Munkaórák rögzítése munkaszámra · <em>hamarosan</em></div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    (async () => {
+      try {
+        const s = await spRequireLogin();
+        if (!s) return;
+        document.getElementById('userName').textContent = SP.me.nev;
+        document.getElementById('avatar').textContent = (SP.me.nev || '?').trim().charAt(0).toUpperCase();
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('content').classList.remove('hidden');
+      } catch (e) { spError(e, 'Belépési hiba'); }
+    })();
+  </script>
+</body>
+</html>
