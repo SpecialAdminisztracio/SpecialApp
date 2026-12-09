@@ -80,6 +80,21 @@
         </div>
       </div>
       <div class="col-lg-7">
+        <div class="sp-card mb-3">
+          <div class="card-header px-3 py-2 d-flex align-items-center flex-wrap gap-2">
+            <span><i class="bi bi-calendar3 me-1 text-teal"></i> Naptáram</span>
+            <div class="btn-group btn-group-sm ms-auto">
+              <button class="btn btn-outline-secondary" onclick="myCalShift(-1)"><i class="bi bi-chevron-left"></i></button>
+              <button class="btn btn-dark disabled opacity-100 fw-semibold" id="myCalLabel" style="min-width:130px"></button>
+              <button class="btn btn-outline-secondary" onclick="myCalShift(1)"><i class="bi bi-chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="p-2 p-sm-3">
+            <div class="mycal-grid mycal-head"><div>H</div><div>K</div><div>Sze</div><div>Cs</div><div>P</div><div>Szo</div><div>V</div></div>
+            <div class="mycal-grid" id="myCalDays"></div>
+            <div class="small text-muted mt-2"><i class="bi bi-hand-index me-1"></i>Kattints egy napra, majd egy későbbire: az új kérelem dátumai kitöltődnek. ⏳ = elbírálásra vár.</div>
+          </div>
+        </div>
         <div class="sp-card">
           <div class="card-header px-3 py-2 d-flex align-items-center">
             <span><i class="bi bi-list-check me-1 text-teal"></i> Kérelmeim</span>
@@ -338,8 +353,49 @@ async function renderHome() {
   const cur = sel.value || String(y);
   sel.innerHTML = years.map(v => `<option ${String(v) === cur ? 'selected' : ''}>${v}</option>`).join('');
   renderMyRequests();
+  renderMyCalendar();
   renderTodayAway();
   updateReqPreview();
+}
+
+/* ---------- Saját havi naptár ---------- */
+let MYCAL = todayYmd().slice(0, 7);
+function myCalShift(d) {
+  const [y, m] = MYCAL.split('-').map(Number);
+  const dt = new Date(y, m - 1 + d, 1);
+  MYCAL = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+  renderMyCalendar();
+}
+function renderMyCalendar() {
+  const mi = monthInfo(MYCAL);
+  document.getElementById('myCalLabel').textContent = `${mi.y}. ${HU_MONTHS[mi.m - 1]}`;
+  const t = todayYmd();
+  const from = document.getElementById('reqFrom').value, to = document.getElementById('reqTo').value;
+  const mine = TL.leaves.filter(l => l.user_email === SP.me.email && activeLeaf(l) && l.kezdo_datum <= mi.end && l.veg_datum >= mi.start);
+  const lead = (parseYmd(mi.start).getDay() + 6) % 7;   // hétfővel kezdődő hét
+  let html = '<div class="mycal-day empty"></div>'.repeat(lead);
+  mi.days.forEach(d => {
+    const work = isWorkday(d);
+    const hol = SP.holidayNames?.get(d);
+    const badges = work ? mine.filter(l => d >= l.kezdo_datum && d <= l.veg_datum).map(l => {
+      const ty = leaveType(l.tipus);
+      const pend = l.status !== 'approved';
+      return `<div class="mycal-badge ${pend ? 'pending' : ''}" style="background:${ty.bg};color:${ty.fg}" title="${esc(l.tipus)} – ${esc(STATUS_LABEL[l.status]?.t || l.status)}">${ty.code}${l.kereten_feluli ? '+' : ''}${pend ? ' ⏳' : ''}</div>`;
+    }).join('') : '';
+    const inSel = from && to && d >= from && d <= to;
+    html += `<div class="mycal-day ${work ? '' : 'off'} ${d === t ? 'today' : ''} ${inSel ? 'sel' : ''}" ${hol ? `title="${esc(hol)}"` : ''} onclick="myCalPick('${d}')">
+      <span class="num">${Number(d.slice(8))}</span>${hol ? '<i class="bi bi-star-fill hol"></i>' : ''}${badges}</div>`;
+  });
+  document.getElementById('myCalDays').innerHTML = html;
+}
+/* Első kattintás: kezdőnap; második (későbbi) kattintás: utolsó nap */
+let MYCAL_PICKING = false;
+function myCalPick(d) {
+  const f = document.getElementById('reqFrom'), t = document.getElementById('reqTo');
+  if (MYCAL_PICKING && d >= f.value) { t.value = d; MYCAL_PICKING = false; }
+  else { f.value = d; t.value = d; MYCAL_PICKING = true; }
+  updateReqPreview();
+  renderMyCalendar();
 }
 
 function renderMyRequests() {
@@ -378,7 +434,7 @@ function setupForms() {
   document.getElementById('reqType').innerHTML = opts;
   document.getElementById('recType').innerHTML = opts;
   const t = todayYmd();
-  ['reqFrom', 'reqTo'].forEach(id => { const el = document.getElementById(id); el.value = t; el.addEventListener('change', updateReqPreview); });
+  ['reqFrom', 'reqTo'].forEach(id => { const el = document.getElementById(id); el.value = t; el.addEventListener('change', () => { updateReqPreview(); renderMyCalendar(); }); });
   document.getElementById('reqFrom').addEventListener('change', () => {
     const f = document.getElementById('reqFrom'), to = document.getElementById('reqTo');
     if (to.value < f.value) to.value = f.value;

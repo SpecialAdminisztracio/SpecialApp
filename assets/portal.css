@@ -74,3 +74,20 @@ body {
 }
 .hidden { display: none !important; }
 .sp-loading { padding: 4rem 0; text-align: center; color: #64748b; }
+
+/* Saját havi naptár (Saját fül) */
+.mycal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.mycal-head div { text-align: center; font-size: .72rem; font-weight: 700; color: #64748b; padding: 4px 0; background: #f1f5f9; border-radius: 8px; }
+.mycal-head div:nth-child(n+6) { color: #94a3b8; }
+.mycal-grid + .mycal-grid { margin-top: 5px; }
+.mycal-day { min-height: 70px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 3px 4px; background: #fff; cursor: pointer; position: relative; display: flex; flex-direction: column; gap: 2px; transition: background .1s; }
+.mycal-day:hover { background: #f8fafc; }
+.mycal-day.empty { border: 0; background: transparent; cursor: default; }
+.mycal-day.off { background: #f1f5f9; color: #94a3b8; }
+.mycal-day.today { border: 2px solid var(--se-red); }
+.mycal-day.sel { background: var(--se-teal-light); border-color: var(--se-teal); }
+.mycal-day .num { font-weight: 800; font-size: .8rem; }
+.mycal-day .hol { position: absolute; top: 4px; right: 5px; font-size: .55rem; color: var(--se-red); }
+.mycal-badge { border-radius: 6px; font-size: .66rem; font-weight: 800; text-align: center; padding: 1px 2px; white-space: nowrap; overflow: hidden; }
+.mycal-badge.pending { outline: 2px dashed #f59e0b; outline-offset: -2px; }
+@media (max-width: 575.98px) { .mycal-day { min-height: 54px; } .mycal-badge { font-size: .6rem; } }
