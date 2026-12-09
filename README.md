@@ -1,6 +1,6 @@
 # Special Portál
 
-A Special Event Budapest Kft. belső portálja: Távollétkezelő és (hamarosan) Projektnyilvántartás.
+A Special Event Budapest Kft. belső portálja: Távollétkezelő és Projektnyilvántartás.
 
 - Élő cím: https://specialadminisztracio.github.io/SpecialApp/
 - Adatbázis: Supabase, `special-portal` projekt (Frankfurt). A jogosultságokat és szabályokat
@@ -12,6 +12,7 @@ A Special Event Budapest Kft. belső portálja: Távollétkezelő és (hamarosan
 |---|---|
 | `index.html` | Kezdőlap (alkalmazásválasztó) |
 | `tavollet.html` | Távollétkezelő: kérelmek, naptár, jóváhagyás, bérszámfejtés, adminisztráció |
+| `projektnyilvantartas.html` | Projektnyilvántartás: órák rögzítése munkaszámra, havi áttekintés, csapat órái, nyitási kérelmek, havi lezárás, munkaszámok, tevékenységek |
 | `assets/app.js` | Közös kód: Supabase-kapcsolat, belépés, dátum- és munkanap-segédek, e-mail |
 | `assets/portal.css`, `assets/arculat.css` | Megjelenés, Special Event színek |
 | `apps-script/email-relay.gs` | Az értesítő e-maileket küldő Apps Script (az adminisztracio@ fiókban fut) |
