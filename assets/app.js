@@ -186,9 +186,9 @@ function spMailHtml(title, lines, color = '#00A7B9', link = '') {
   const F = "font-family:Arial,Helvetica,sans-serif";
   return `<div style="background:#f3f3f1;padding:24px 12px;${F}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;border-collapse:collapse">
-  <tr><td style="background:#0b0b0b;padding:22px 28px">
+  <tr><td style="background:#ffffff;padding:22px 28px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td><img src="${BASE}assets/logo-white-480.png" alt="Special Event" width="150" style="display:block;width:150px;height:auto;border:0"></td>
+      <td><img src="${BASE}assets/logo-email-white.png" alt="Special Event" width="150" style="display:block;width:150px;height:auto;border:0"></td>
       <td align="right" style="${F};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#8a8a8a">${esc(app)}</td>
     </tr></table>
   </td></tr>
@@ -204,8 +204,7 @@ function spMailHtml(title, lines, color = '#00A7B9', link = '') {
     <a href="${url}" style="display:inline-block;background:#0b0b0b;color:#ffffff;text-decoration:none;${F};font-size:13px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;padding:14px 26px">Megnyitás a portálon &rarr;</a>
   </td></tr>
   <tr><td style="padding:16px 28px;${F};font-size:12px;line-height:1.5;color:#8a8a8a">
-    Ezt a levelet a Special Portál küldte automatikusan.<br>
-    <strong style="color:#0b0b0b">Briefen &amp; büdzsén belül vagyunk.</strong>
+    Ezt a levelet a Special Portál küldte automatikusan.
   </td></tr>
 </table></div>`;
 }
