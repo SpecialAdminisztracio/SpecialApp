@@ -35,7 +35,9 @@ body { background: #f3f3f1; }
 .sp-card { border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
 .sp-card .card-header { padding: 1rem 1rem .4rem !important; background: transparent; }
 .sp-card .card-header > span:first-child, .sp-card .card-header.lbl { font-weight: 800; }
-.sp-card .card-header i { display: none !important; }
+/* a címek előtti díszítő ikon rejtve; a gombokban lévő ikonok (pl. hónapléptető nyilak) maradnak */
+.sp-card .card-header > i:first-child, .sp-card .card-header > span > i:first-child { display: none !important; }
+.sp-card .card-header .btn i { display: inline-block !important; }
 .sp-label { display: inline-block; background: var(--se-ink); color: #fff; text-transform: uppercase; font-weight: 800; font-size: .72rem; letter-spacing: .08em; padding: .2rem .55rem; }
 .sp-label.teal { background: var(--se-teal); } .sp-label.red { background: var(--se-red); } .sp-label.petrol { background: var(--se-petrol); }
 
