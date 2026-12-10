@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101330" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101330" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101335" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101400" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101400" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101400" rel="stylesheet">
 </head>
 <body>
 
@@ -57,7 +57,9 @@
     <div class="row g-3 mb-3" id="homeStats"></div>
     <div class="row g-3">
       <div class="col-lg-5">
-        <div class="sp-card">
+        <div class="sp-card hidden p-3" id="spiceNotice"><div class="fw-bold mb-1">A távolléteidet a Spice portálban kéred</div>
+          <div class="small text-muted">Itt a Spice-ban rögzített és jóváhagyott távolléteid jelennek meg (kb. 10 perces késéssel), módosítani csak a Spice portálban lehet.</div></div>
+        <div class="sp-card" id="reqCard">
           <div class="card-header px-3 py-2"><i class="bi bi-plus-circle me-1 text-teal"></i> Új kérelem</div>
           <div class="p-3">
             <div class="mb-2">
@@ -160,7 +162,7 @@
     </div>
     <div class="sp-matrix-wrap"><table class="sp-matrix" id="payTable"></table></div>
     <div class="small text-muted mt-2">A számok munkanapban értendők, csak jóváhagyott távollétekből. A „még kivehető” a hónap végéig jóváhagyott szabadságokkal számol.
-      Munkanapra kattintva távollétet rögzíthetsz a munkatárs nevére; a <span class="lv-badge bsz" style="background:#00A7B9;color:#fff">SZ</span> jelölésű napokat a bérszámfejtés rögzítette (rákattintva módosíthatók, törölhetők).</div>
+      Munkanapra kattintva távollétet rögzíthetsz a munkatárs nevére; a <span class="lv-badge bsz" style="background:#00A7B9;color:#fff">SZ</span> jelölésű napokat a bérszámfejtés rögzítette (rákattintva módosíthatók, törölhetők); a <span class="lv-badge spice" style="background:#00A7B9;color:#fff">SZ</span> jelölésűek a Spice portálból jönnek (TV = csúsztatás), csak ott módosíthatók.</div>
   </section>
 
   <!-- ===== ADMINISZTRÁCIÓ ===== -->
@@ -227,7 +229,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101330"></script>
+<script src="assets/app.js?v=202612101400"></script>
 <script>
 /* =====================================================================
    Távollétkezelő – Special Portál
@@ -350,6 +352,9 @@ function balanceFor(p, year, upTo = `${year}-12-31`) {
 
 /* ---------- Kezdőlap ---------- */
 async function renderHome() {
+  const fromSpice = SP.me.tavollet_forras === 'spice';
+  document.getElementById('reqCard').classList.toggle('hidden', fromSpice);
+  document.getElementById('spiceNotice').classList.toggle('hidden', !fromSpice);
   const y = new Date().getFullYear();
   const b = balanceFor(SP.me, y);
   let ho = null;
@@ -397,7 +402,7 @@ function renderMyCalendar() {
     const badges = work ? mine.filter(l => d >= l.kezdo_datum && d <= l.veg_datum).map(l => {
       const ty = leaveType(l.tipus);
       const pend = l.status !== 'approved';
-      return `<div class="mycal-badge ${pend ? 'pending' : ''} ${isBsz(l) ? 'bsz' : ''}" style="background:${ty.bg};color:${ty.fg}" title="${esc(l.tipus)} – ${esc(isBsz(l) ? bszTitle(l) : (STATUS_LABEL[l.status]?.t || l.status))}">${ty.code}${l.kereten_feluli ? '+' : ''}${pend ? ' ⏳' : ''}</div>`;
+      return `<div class="mycal-badge ${pend ? 'pending' : ''} ${isBsz(l) ? 'bsz' : ''} ${isSpice(l) ? 'spice' : ''}" style="background:${ty.bg};color:${ty.fg}" title="${esc(l.tipus)} – ${esc(isBsz(l) ? bszTitle(l) : (STATUS_LABEL[l.status]?.t || l.status))}">${ty.code}${l.kereten_feluli ? '+' : ''}${pend ? ' ⏳' : ''}</div>`;
     }).join('') : '';
     const inSel = from && to && d >= from && d <= to;
     html += `<div class="mycal-day ${work ? '' : 'off'} ${d === t ? 'today' : ''} ${inSel ? 'sel' : ''}" ${hol ? `title="${esc(hol)}"` : ''} onclick="myCalPick('${d}')">
@@ -425,11 +430,11 @@ function renderMyRequests() {
     const days = countWorkdays(l.kezdo_datum, l.veg_datum);
     const who = l.status === 'pending_level1' && l.approver_email ? `<div class="text-muted" style="font-size:.7rem">${esc(nameOf(l.approver_email))}</div>` : '';
     return `<tr>
-      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(l.tipus)}${l.kereten_feluli ? ' <span class="badge text-bg-light border">kereten felüli</span>' : ''}${isBsz(l) ? ` <span class="badge bsz-tag" title="${esc(bszTitle(l))}">Bérszámfejtés rögzítette</span>` : ''}</td>
+      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(l.tipus)}${l.kereten_feluli ? ' <span class="badge text-bg-light border">kereten felüli</span>' : ''}${isBsz(l) ? ` <span class="badge bsz-tag" title="${esc(bszTitle(l))}">Bérszámfejtés rögzítette</span>` : ''}${isSpice(l) ? ' <span class="badge spice-tag">Spice portálból</span>' : ''}</td>
       <td class="text-nowrap">${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}${l.helyettes_email ? `<div class="text-muted" style="font-size:.7rem">helyettes: ${esc(nameOf(l.helyettes_email))}</div>` : ''}</td>
       <td class="text-center">${days}</td>
       <td>${statusBadge(l.status)}${who}</td>
-      <td class="text-end">${l.status === 'pending_level1' && !isBsz(l) ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
+      <td class="text-end">${l.status === 'pending_level1' && !isBsz(l) && !isSpice(l) ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
   }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nincs kérelem ebben az évben.</td></tr>';
 }
 
@@ -591,6 +596,12 @@ function dayHeaders(mi) {
   }).join('');
 }
 function isBsz(l) { return !!(l && l.berszamfejtes_rogzitette); }
+function isSpice(l) { return !!(l && l.forras === 'spice'); }
+function spiceReady() { return (SP.allProfiles || []).some(x => 'tavollet_forras' in x); }
+function leafTitle(l, pending) {
+  if (isBsz(l)) return `${l.tipus} · ${bszTitle(l)}`;
+  return `${leaveType(l.tipus).tipus}${pending ? ' (függő)' : ''}${isSpice(l) ? ' · Spice portálból átvéve' : ''}`;
+}
 function bszTitle(l) {
   return `Bérszámfejtés által rögzítve – ${nameOf(l.berszamfejtes_rogzitette)}${l.berszamfejtes_rogzitve ? ' (' + huDate(String(l.berszamfejtes_rogzitve).slice(0, 10)) + ')' : ''}${l.megjegyzes ? ' · ' + l.megjegyzes : ''}`;
 }
@@ -600,8 +611,8 @@ function dayCells(p, mi, map, payroll = false) {
     const off = !isWorkday(d);
     const x = map[d];
     const bsz = x && isBsz(x.l);
-    const title = x ? (bsz ? `${x.l.tipus} · ${bszTitle(x.l)}` : `${x.l.tipus}${x.pending ? ' (függő)' : ''}`) : '';
-    const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''} ${bsz ? 'bsz' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(title)}">${x.t.code}</span>` : '';
+    const title = x ? leafTitle(x.l, x.pending) : '';
+    const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''} ${bsz ? 'bsz' : ''} ${isSpice(x.l) ? 'spice' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(title)}">${x.t.code}</span>` : '';
     const click = editable && !off ? ` onclick="payCellClick(event,'${esc(p.email)}','${d}')" style="cursor:pointer"` : '';
     return `<td class="day ${off ? 'off' : ''}"${click}>${badge}</td>`;
   }).join('');
@@ -727,6 +738,8 @@ const BSZ_TYPES = ['Szabadság', 'Tavalyi szabadság', 'Betegszabadság', 'Apasz
 function payCellClick(ev, email, d) {
   ev.stopPropagation();
   const l = TL.leaves.find(x => x.user_email === email && activeLeaf(x) && x.tipus !== 'Home office' && x.kezdo_datum <= d && x.veg_datum >= d);
+  if (l && isSpice(l)) return spToast(`${esc(nameOf(email))}: ${esc(leaveType(l.tipus).tipus)} – a Spice portálból jön, ott módosítható.`, 'secondary');
+  if (profileByEmail(email)?.tavollet_forras === 'spice') return spToast(`${esc(nameOf(email))} távolléteit a Spice portálban kell rögzíteni.`, 'secondary');
   if (l && !isBsz(l)) return spToast(`${esc(nameOf(email))}: ${esc(l.tipus)} (${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}) – ezt a munkatárs kérte, itt nem módosítható.`, 'secondary');
   payRecord(email, d, l || null);
 }
@@ -809,6 +822,8 @@ async function exportPayrollXlsx() {
       const cell = { v: x.t.code, t: 's', s: { ...C, font: { bold: true, italic: bsz, color: { rgb: hex(x.t.fg) } }, fill: { fgColor: { rgb: hex(x.t.bg) } },
         border: bsz ? { top: { style: 'dotted', color: { rgb: '7C3AED' } }, bottom: { style: 'dotted', color: { rgb: '7C3AED' } }, left: { style: 'dotted', color: { rgb: '7C3AED' } }, right: { style: 'dotted', color: { rgb: '7C3AED' } } } : border } };
       if (bsz) cell.c = [{ a: 'Special Portál', t: bszTitle(x.l) }];
+      else if (isSpice(x.l)) { cell.c = [{ a: 'Special Portál', t: 'Spice portálból átvéve' + (x.l.tipus === 'Csúsztatás' ? ' (csúsztatás)' : '') }];
+        cell.s.border = { top: { style: 'dashed', color: { rgb: '0B0B0B' } }, bottom: { style: 'dashed', color: { rgb: '0B0B0B' } }, left: { style: 'dashed', color: { rgb: '0B0B0B' } }, right: { style: 'dashed', color: { rgb: '0B0B0B' } } }; }
       line.push(cell);
     });
     aoa.push(line);
@@ -822,6 +837,7 @@ async function exportPayrollXlsx() {
   const leg = [[{ v: 'Jelölés', t: 's', s: H }, { v: 'Típus', t: 's', s: H }]].concat(LEAVE_TYPES.filter(t => t.tipus !== 'Home office').map(t => [
     { v: t.code, t: 's', s: { ...C, font: { bold: true, color: { rgb: hex(t.fg) } }, fill: { fgColor: { rgb: hex(t.bg) } } } }, { v: t.tipus, t: 's', s: { border } }]));
   leg.push([{ v: 'dőlt, lila pontozott keret', t: 's', s: { font: { italic: true }, border } }, { v: 'Bérszámfejtés által rögzítve (a cella megjegyzésében a részletek)', t: 's', s: { border } }]);
+  leg.push([{ v: 'fekete szaggatott keret', t: 's', s: { border } }, { v: 'Spice portálból átvéve (TV = csúsztatás)', t: 's', s: { border } }]);
   const ws2 = XLSX.utils.aoa_to_sheet(leg); ws2['!cols'] = [{ wch: 26 }, { wch: 60 }];
   XLSX.utils.book_append_sheet(wb, ws2, 'Jelmagyarázat');
   XLSX.writeFile(wb, `Berszamfejtes_${mi.y}-${String(mi.m).padStart(2, '0')}.xlsx`);
@@ -891,6 +907,12 @@ function editPerson(id) {
       <div class="col-6 col-md-4"><label class="form-label small fw-semibold mb-1">Belépés</label><input type="date" class="form-control" id="pBelepett" value="${p.belepett ? String(p.belepett).slice(0, 10) : ''}"></div>
       <div class="col-6 col-md-4"><label class="form-label small fw-semibold mb-1">Kilépés</label><input type="date" class="form-control" id="pKilepett" value="${p.kilepett ? String(p.kilepett).slice(0, 10) : ''}"></div>
       <div class="col-md-4"><label class="form-label small fw-semibold mb-1">Állapot</label><select class="form-select" id="pStatusz">${['aktív', 'tartósan távol', 'inaktív'].map(s => opt(s, p.statusz)).join('')}</select></div>
+      ${spiceReady() ? `<div class="col-12"><div class="p-2" style="background:#f6f6f4;border-left:4px solid #0b0b0b">
+        <div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" id="pSpice" ${p.tavollet_forras === 'spice' ? 'checked' : ''}
+          onchange="document.getElementById('pSpiceWrap').classList.toggle('hidden', !this.checked)"><label class="form-check-label small fw-semibold" for="pSpice">Távollét a Spice portálból</label></div>
+        <div class="small text-muted mb-1">A távolléteit a Spice portálban kéri és ott hagyják jóvá; ide 10 percenként átjönnek (csak olvashatók), a szabadságkerete is a Spice-ból jön.</div>
+        <div id="pSpiceWrap" class="${p.tavollet_forras === 'spice' ? '' : 'hidden'}"><label class="form-label small fw-semibold mb-1">Spice-os e-mail-cím <span class="text-muted fw-normal">(ha eltér)</span></label>
+          <input class="form-control form-control-sm" id="pSpiceEmail" value="${esc(p.spice_email || '')}" placeholder="pl. nev@spicecommunication.hu"></div></div></div>` : ''}
       <div class="col-12"><label class="form-label small fw-semibold mb-1">Extra fülek</label><div class="d-flex flex-wrap gap-3">
         ${TAB_OPTIONS.map((t, i) => `<div class="form-check"><input class="form-check-input pTab" type="checkbox" id="pTab${i}" value="${esc(t)}" ${tabs.includes(t) ? 'checked' : ''}><label class="form-check-label small" for="pTab${i}">${esc(t)}</label></div>`).join('')}
       </div><div class="form-text">Adminisztráció: munkatársak kezelése · Bérszámfejtés: havi összesítő · Projekt Admin: projektnyilvántartás-admin · Teljes betekintés: mindenki részletes adatai.</div></div>
@@ -909,6 +931,10 @@ async function savePerson(id) {
     munkaido_keret: num('pMunkaido', 8), belepett: v('pBelepett') || null, kilepett: v('pKilepett') || null, statusz: v('pStatusz'),
     latott_fulek: [...document.querySelectorAll('.pTab:checked')].map(c => c.value).join(', ') || null,
   };
+  if (spiceReady() && document.getElementById('pSpice')) {
+    row.tavollet_forras = document.getElementById('pSpice').checked ? 'spice' : 'special';
+    row.spice_email = row.tavollet_forras === 'spice' ? (normEmail(v('pSpiceEmail')) || null) : null;
+  }
   if (!row.nev) return spToast('Add meg a nevet.', 'danger');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email)) return spToast('Érvénytelen e-mail cím.', 'danger');
   if (row.jogosultsag === 'user' && !row.manager_email) {

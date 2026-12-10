@@ -73,7 +73,7 @@ const LEAVE_TYPES = [
   { tipus: 'Home office',               code: 'HO', bg: '#E0F5F7', fg: '#007F8C' },
 ];
 const MASKED_TYPE = { tipus: 'Távol', code: 'TV', bg: '#64748b', fg: '#ffffff' };
-function leaveType(tipus) { return LEAVE_TYPES.find(t => t.tipus === tipus) || (tipus === 'Távol' ? MASKED_TYPE : { tipus, code: '?', bg: '#94a3b8', fg: '#fff' }); }
+function leaveType(tipus) { return LEAVE_TYPES.find(t => t.tipus === tipus) || ((tipus === 'Távol' || tipus === 'Csúsztatás') ? MASKED_TYPE : { tipus, code: '?', bg: '#94a3b8', fg: '#fff' }); }
 
 const STATUS_LABEL = {
   pending_level1: { t: 'Jóváhagyásra vár', cls: 'warning' },

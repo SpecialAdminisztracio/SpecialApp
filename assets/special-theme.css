@@ -129,3 +129,7 @@ main h4.fw-bold, main h5.fw-bold, main h6.fw-bold, .container-xxl > section h5 {
 }
 .bsz-tag { background: #f3e8ff; color: #6d28d9; border: 1px dotted #7c3aed; font-size: .6rem; }
 .modal-title { color: #0b0b0b !important; font-weight: 900; text-transform: uppercase; font-size: 1.05rem; }
+
+/* Spice portálból átvett távollét: fekete szaggatott keret */
+.lv-badge.spice, .mycal-badge.spice { outline: 2px dashed #0b0b0b; outline-offset: 1px; }
+.spice-tag { background: #f1f5f9; color: #0b0b0b; border: 1px dashed #0b0b0b; font-size: .6rem; }
