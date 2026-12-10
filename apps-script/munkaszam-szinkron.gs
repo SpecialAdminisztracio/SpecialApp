@@ -2,7 +2,8 @@
  * Special Portál – Maconomy munkaszám-szinkron (Google Sheet → Supabase)
  *
  * A „Maconomy_seb_api” táblázat (5 percenként frissül a Maconomyból) sorait
- * felviszi / frissíti a Supabase projects táblájában. Új munkaszám → új sor,
+ * (Munkaszám, Project Manager, Ügyfél, Projekt neve, Létrehozva, Lezárva, Vevőkód – a többi
+ * oszlopot figyelmen kívül hagyja) felviszi / frissíti a Supabase projects táblájában. Új munkaszám → új sor,
  * meglévő → a változott adatok frissülnek. Törölni soha nem töröl, és a belső
  * tételekhez (B01, B02 …) nem nyúl.
  *
@@ -61,7 +62,7 @@ function beolvas_() {
   const col = name => head.indexOf(norm(name));
   const c = {
     munkaszam: col('Munkaszám'), pm: col('Project Manager'), ugyfel: col('Ügyfél'), nev: col('Projekt neve'),
-    letrehozva: col('Létrehozva'), lezarva: col('Lezárva'), csoport: col('Csoportkód'), vevo: col('Vevőkód'),
+    letrehozva: col('Létrehozva'), lezarva: col('Lezárva'), vevo: col('Vevőkód'),
   };
   if (c.munkaszam < 0) throw new Error('Nem találom a „Munkaszám” oszlopot.');
 
@@ -91,7 +92,6 @@ function beolvas_() {
       letrehozva: c.letrehozva >= 0 ? datum(r[c.letrehozva]) : null,
       lezarva: lezarva,
       aktiv: !lezarva,
-      csoportkod: c.csoport >= 0 ? txt(r[c.csoport]) : null,
       vevokod: c.vevo >= 0 ? txt(r[c.vevo]) : null,
       belso: false,
     });
