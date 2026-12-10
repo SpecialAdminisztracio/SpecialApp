@@ -14,8 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101103" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101103" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101125" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101125" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101125" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -44,7 +45,7 @@
 
 <nav class="sp-topbar">
   <div class="container-xxl d-flex align-items-center gap-3 py-2">
-    <a href="index.html" title="Kezdőlap"><img src="assets/logo-480.png" alt="Special Event" class="sp-logo"></a>
+    <a href="index.html" title="Kezdőlap"><img src="assets/logo-white-480.png" alt="Special Event" class="sp-logo"></a>
     <span class="sp-apptitle d-none d-lg-inline">Projektnyilvántartás</span>
     <ul class="nav sp-topnav ms-3 gap-1" id="topNav"></ul>
     <div class="ms-auto d-flex align-items-center gap-2">
@@ -64,6 +65,11 @@
     </div>
   </div>
 </nav>
+
+<header class="sp-hero"><div class="container-xxl position-relative" style="z-index:1">
+  <span class="kicker">Projektnyilvántartás</span><span class="kicker" id="heroKicker2">Special Event</span>
+  <h1 id="heroTitle">Rögzítés</h1><div class="sub" id="heroSub"></div></div>
+  <span class="sp-hero-letter" id="heroLetter">S</span></header>
 
 <main class="container-xxl py-3">
   <div id="loading" class="sp-loading"><div class="spinner-border text-secondary"></div><div class="mt-2 small fw-semibold">Betöltés…</div></div>
@@ -233,7 +239,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101103"></script>
+<script src="assets/app.js?v=202612101125"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -300,11 +306,19 @@ function buildNav() {
   document.getElementById('bottomNav').innerHTML = vs.map(v => `<a href="#${v.id}" data-view="${v.id}"><i class="bi ${v.icon}"></i>${v.label}</a>`).join('');
   document.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); switchView(a.dataset.view); }));
 }
+const HERO_SUB = {"log": "Mai óráid, briefen és büdzsén belül.", "month": "A hónapod egy pillantásra.", "team": "A csapat órái.", "admin": "Kérelmek, lezárás, munkaszámok."};
+function updateHero(id) {
+  const v = VIEWS.find(x => x.id === id); if (!v) return;
+  const t = document.getElementById('heroTitle'); if (t) t.textContent = v.label;
+  const l = document.getElementById('heroLetter'); if (l) l.textContent = (v.label || 'S').charAt(0).toUpperCase();
+  const s = document.getElementById('heroSub'); if (s) s.textContent = HERO_SUB[id] || '';
+}
 function switchView(id) {
   PN.view = id;
   VIEWS.forEach(v => document.getElementById('view-' + v.id)?.classList.toggle('hidden', v.id !== id));
   document.querySelectorAll('[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === id));
   history.replaceState(null, '', '#' + id);
+  updateHero(id);
   if (id === 'log') renderLog();
   if (id === 'month') renderMonth();
   if (id === 'team') renderTeam();

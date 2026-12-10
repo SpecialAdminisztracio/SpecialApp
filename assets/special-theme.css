@@ -1,0 +1,116 @@
+/* =====================================================================
+   SPECIAL TÉMA (2026-12-10) – a specialevent.hu arculatára:
+   fekete alap, telt türkiz / petrol / piros blokkok, nagybetűs vastag
+   címek, dobozolt feliratok, óriás körvonalas betű, szögletes formák.
+   ===================================================================== */
+:root { --se-petrol: #025974; --se-ink: #0b0b0b; }
+body { background: #f3f3f1; }
+
+/* Fejléc: fekete, fehér nagybetűs menü */
+.sp-topbar { background: var(--se-ink); border-bottom: 0; }
+.sp-topbar .sp-logo { height: 26px; }
+.sp-topbar .sp-apptitle { color: #8a8a8a; border-left-color: #333; text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 700; }
+.sp-topbar .nav-link { color: #fff !important; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; font-weight: 800;
+  border-radius: 0 !important; padding: .4rem .7rem !important; background: transparent !important; }
+.sp-topbar .nav-link i { display: none !important; }
+.sp-topbar .nav-link:hover { color: var(--se-teal) !important; }
+.sp-topbar .nav-link.active { background: var(--se-teal) !important; color: #fff !important; }
+.sp-topbar .fw-bold.small, .sp-topbar #meName { color: #fff; }
+.sp-topbar .text-muted { color: #8a8a8a !important; }
+.sp-avatar { background: var(--se-red); border-radius: 0; }
+
+/* Hős-sáv: nagy nagybetűs cím + óriás körvonalas betű */
+.sp-hero { background: var(--se-ink); color: #fff; position: relative; overflow: hidden; padding: 1.6rem 0 1.4rem; }
+.sp-hero .kicker { display: inline-block; background: var(--se-teal); color: #fff; font-weight: 800; font-size: .72rem;
+  letter-spacing: .08em; text-transform: uppercase; padding: .15rem .55rem; }
+.sp-hero .kicker + .kicker { background: var(--se-red); margin-left: -4px; }
+.sp-hero h1 { font-weight: 900; text-transform: uppercase; letter-spacing: .01em; font-size: clamp(1.8rem, 4vw, 2.8rem); margin: .5rem 0 0; line-height: 1; }
+.sp-hero h1 .plus { color: var(--se-teal); }
+.sp-hero .sub { color: #9a9a9a; font-size: .9rem; margin-top: .4rem; }
+.sp-hero-letter { position: absolute; right: 4%; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 15rem; line-height: 1;
+  color: transparent; -webkit-text-stroke: 3px rgba(255,255,255,.85); pointer-events: none; font-family: Arial Black, Arial, sans-serif; opacity: .9; }
+@media (max-width: 767.98px) { .sp-hero-letter { font-size: 8rem; right: -4%; opacity: .5; } }
+
+/* Kártyák: szögletes, a cím dobozolt felirat */
+.sp-card { border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.sp-card .card-header { padding: 1rem 1rem .4rem !important; background: transparent; }
+.sp-card .card-header > span:first-child, .sp-card .card-header.lbl { font-weight: 800; }
+.sp-card .card-header i { display: none !important; }
+.sp-label { display: inline-block; background: var(--se-ink); color: #fff; text-transform: uppercase; font-weight: 800; font-size: .72rem; letter-spacing: .08em; padding: .2rem .55rem; }
+.sp-label.teal { background: var(--se-teal); } .sp-label.red { background: var(--se-red); } .sp-label.petrol { background: var(--se-petrol); }
+
+/* Statisztikák: telt színblokkok */
+.sp-stat { border: 0 !important; border-radius: 0; color: #fff; }
+.sp-stat .l { color: rgba(255,255,255,.8); text-transform: uppercase; letter-spacing: .05em; font-size: .68rem; font-weight: 700; }
+.sp-stat .v { font-weight: 900; font-size: 2rem; }
+.sp-stat .v .text-muted, .sp-stat .small.text-muted { color: rgba(255,255,255,.75) !important; }
+.sp-stat.teal:first-of-type, .row > div:nth-child(1) > .sp-stat { background: var(--se-teal); }
+.row > div:nth-child(2) > .sp-stat { background: var(--se-petrol); }
+.row > div:nth-child(3) > .sp-stat { background: var(--se-ink); }
+.row > div:nth-child(4) > .sp-stat { background: var(--se-red); }
+
+/* Gombok, mezők: szögletes, vastag */
+.btn { border-radius: 0 !important; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+.btn-primary { --bs-btn-bg: var(--se-ink); --bs-btn-border-color: var(--se-ink); --bs-btn-hover-bg: var(--se-teal); --bs-btn-hover-border-color: var(--se-teal);
+  --bs-btn-active-bg: var(--se-teal-dark); padding-top: .75rem; padding-bottom: .75rem; }
+.btn-sm { font-size: .68rem; }
+.form-control, .form-select { border-radius: 0 !important; border: 2px solid #e3e3e0; }
+.form-control:focus, .form-select:focus { border-color: var(--se-teal); box-shadow: none; }
+.form-label { text-transform: uppercase; font-size: .7rem !important; letter-spacing: .06em; font-weight: 800 !important; color: #111; }
+.form-label .text-muted, .form-label .fw-normal { text-transform: none; letter-spacing: 0; font-weight: 400 !important; }
+.badge { border-radius: 0; text-transform: uppercase; letter-spacing: .04em; font-size: .62rem; }
+.table-sp th { text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #111; font-size: .65rem; }
+
+/* Napi sáv */
+.day-pill { border-radius: 0 !important; }
+.day-pill.sel { background: var(--se-ink) !important; color: #fff !important; }
+.day-pill.sel .h { color: #fff !important; }
+
+/* Kedvencek: dobozolt címkék */
+.fav-chip { border-radius: 0 !important; border: 2px solid var(--se-ink) !important; font-weight: 700; text-transform: uppercase; font-size: .68rem; letter-spacing: .04em; }
+.fav-chip.global { border-color: var(--se-teal) !important; }
+.fav-chip:hover { background: var(--se-ink) !important; color: #fff; }
+.fav-chip:hover .text-muted { color: #ccc !important; }
+
+/* Saját naptár */
+.mycal-day { border-radius: 0 !important; border: 1px solid #e7e7e4 !important; }
+.mycal-day.today { border: 3px solid var(--se-red) !important; }
+.mycal-badge { border-radius: 0; }
+.lv-badge { border-radius: 0; }
+
+/* Mátrix */
+.sp-matrix-wrap { border-radius: 0; border: 0; }
+.sp-matrix thead th { background: var(--se-ink); color: #fff; border-bottom: 0; }
+.sp-matrix thead .col-name { background: var(--se-ink); color: #fff; }
+.sp-matrix th.off { background: #2b2b2b; }
+.sp-matrix th.today { background: var(--se-red); }
+.sp-matrix tr.grp td { background: var(--se-teal); color: #fff; text-transform: uppercase; letter-spacing: .06em; font-size: .68rem; }
+
+/* Mobil alsó menü */
+@media (max-width: 767.98px) {
+  .sp-bottomnav { background: var(--se-ink); border-top: 0; }
+  .sp-bottomnav a { color: #9a9a9a; text-transform: uppercase; letter-spacing: .04em; border-radius: 0; }
+  .sp-bottomnav a.active { color: #fff; background: var(--se-teal); }
+}
+.nav-pills .nav-link { border-radius: 0; text-transform: uppercase; font-weight: 800; font-size: .75rem; letter-spacing: .05em; color: #111; }
+.nav-pills .nav-link.active { background: var(--se-ink); }
+
+/* Javítások: a régi színátmenetek felülírása */
+.sp-hero h1 { color: #fff !important; background: none !important; -webkit-text-fill-color: #fff !important; }
+.btn-primary { background: var(--se-ink) !important; border-color: var(--se-ink) !important; color: #fff !important; }
+.btn-primary:hover, .btn-primary:focus { background: var(--se-teal) !important; border-color: var(--se-teal) !important; }
+.btn-primary:active { background: var(--se-teal-dark) !important; }
+/* Kártyacímek: nagybetűs, vastag, piros aláhúzás-csík */
+.sp-card > .card-header { font-weight: 900; text-transform: uppercase; letter-spacing: .03em; font-size: 1.05rem; }
+.sp-card > .card-header > span:first-child::after, .sp-card > .card-header > div:first-child > span:first-child::after {
+  content: ''; display: block; width: 28px; height: 4px; background: var(--se-red); margin-top: .35rem; }
+.sp-card > .card-header .text-muted, .sp-card > .card-header small { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .8rem; }
+.mycal-day.sel, .mycal-day.in-range { background: var(--se-teal-light) !important; }
+/* Nézeten belüli címek: fekete, nagybetűs (nem kék) */
+main h4.fw-bold, main h5.fw-bold, .container-xxl > section h5 { color: #111 !important; text-transform: uppercase; font-weight: 900 !important; letter-spacing: .02em; }
+
+/* Mobil: az alsó menüsor ne takarja el az oldal alját.
+   (A Bootstrap .py-3 !important szabálya felülírta a korábbi main-padding-et.) */
+@media (max-width: 767.98px) {
+  body main.container-xxl { padding-bottom: calc(110px + env(safe-area-inset-bottom)) !important; }
+}

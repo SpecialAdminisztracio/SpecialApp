@@ -14,51 +14,69 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101103" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101103" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101125" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101125" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101125" rel="stylesheet">
   <style>
-    .hub { max-width: 480px; margin: 0 auto; padding: 28px 16px; }
-    .app-card { display: flex; align-items: center; gap: 16px; padding: 18px; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
-    .app-card:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -12px rgba(15,23,42,.25); }
-    .app-icon { width: 54px; height: 54px; min-width: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff; }
-    .app-card.disabled { opacity: .55; pointer-events: none; }
+    body { background: #0b0b0b; color: #fff; min-height: 100vh; }
+    .hub { max-width: 760px; margin: 0 auto; padding: 32px 18px; position: relative; }
+    .hub-letter { position: fixed; right: -2vw; bottom: -6vh; font: 900 60vh/1 "Arial Black", Arial, sans-serif; color: transparent;
+      -webkit-text-stroke: 3px rgba(255,255,255,.18); pointer-events: none; z-index: 0; }
+    .hub > * { position: relative; z-index: 1; }
+    .hub-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 44px; }
+    .hub-hello { color: #fff !important; -webkit-text-fill-color: #fff !important; background: none !important; text-transform: uppercase; font-weight: 900; font-size: clamp(2rem, 6vw, 3.4rem); line-height: .95; margin: 0; }
+    .hub-hello .plus { color: var(--se-teal); }
+    .hub-sub { color: #9a9a9a; margin: .6rem 0 2rem; }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 575.98px) { .tiles { grid-template-columns: 1fr; } }
+    .tile { display: block; text-decoration: none; color: #fff; padding: 22px 22px 26px; min-height: 190px; position: relative; overflow: hidden; transition: transform .15s; }
+    .tile:hover { transform: translateY(-3px); color: #fff; }
+    .tile.teal { background: var(--se-teal); } .tile.red { background: var(--se-red); }
+    .tile .k { display: inline-block; background: #0b0b0b; padding: .15rem .5rem; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .tile .t { font-weight: 900; text-transform: uppercase; font-size: 1.55rem; line-height: 1; margin-top: 1.4rem; }
+    .tile .d { font-size: .85rem; opacity: .9; margin-top: .5rem; max-width: 80%; }
+    .tile .arrow { position: absolute; right: 18px; bottom: 14px; font-size: 1.8rem; font-weight: 900; }
+    .hub-out { color: #9a9a9a; background: none; border: 0; text-transform: uppercase; font-weight: 800; font-size: .72rem; letter-spacing: .06em; }
+    .hub-out:hover { color: var(--se-red); }
+    .sp-loading { color: #9a9a9a; }
   </style>
 </head>
 <body>
+  <span class="hub-letter">S</span>
   <div class="hub">
-    <div class="text-center mb-4"><img src="assets/logo-480.png" alt="Special Event" style="width:230px"></div>
+    <div class="hub-top">
+      <img src="assets/logo-white-480.png" alt="Special Event" style="width:170px">
+      <button class="hub-out" onclick="spLogout()" title="Kijelentkezés">Kilépés <i class="bi bi-box-arrow-right"></i></button>
+    </div>
     <div id="loading" class="sp-loading"><div class="spinner-border text-secondary"></div><div class="mt-2 small fw-semibold">Munkamenet ellenőrzése…</div></div>
     <div id="content" class="hidden">
-      <div class="sp-card d-flex align-items-center justify-content-between p-3 mb-4">
-        <div class="d-flex align-items-center gap-3">
-          <div class="sp-avatar" id="avatar">?</div>
-          <div><div class="small text-muted">Üdv,</div><div class="fw-bold" id="userName"></div></div>
-        </div>
-        <button class="btn btn-light btn-sm text-danger" onclick="spLogout()" title="Kijelentkezés"><i class="bi bi-box-arrow-right"></i></button>
+      <h1 class="hub-hello">Szia, <span id="userName"></span><span class="plus">!</span></h1>
+      <div class="hub-sub">Briefen vagyunk &amp; büdzsén belül vagyunk. Mit intézünk ma?</div>
+      <div class="tiles">
+        <a href="tavollet.html" class="tile teal">
+          <span class="k">Szabadság + home office</span>
+          <div class="t">Távollét&shy;kezelő</div>
+          <div class="d">Kérelmek, jóváhagyás, csapatnaptár</div>
+          <span class="arrow">→</span>
+        </a>
+        <a href="projektnyilvantartas.html" class="tile red" id="pnCard">
+          <span class="k">Munkaszám + órák</span>
+          <div class="t">Projekt&shy;nyilvántartás</div>
+          <div class="d">Napi órák rögzítése munkaszámra</div>
+          <span class="arrow">→</span>
+        </a>
       </div>
-      <div class="sp-section-title">Alkalmazások</div>
-      <a href="tavollet.html" class="sp-card app-card mb-3">
-        <div class="app-icon" style="background:var(--se-teal)"><i class="bi bi-calendar2-week"></i></div>
-        <div class="flex-grow-1"><div class="fw-bold">Távollétkezelő</div><div class="small text-muted">Szabadság, home office, betegszabadság, jóváhagyások</div></div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </a>
-      <a href="projektnyilvantartas.html" class="sp-card app-card" id="pnCard">
-        <div class="app-icon" style="background:var(--se-red)"><i class="bi bi-clock-history"></i></div>
-        <div class="flex-grow-1"><div class="fw-bold">Projektnyilvántartás</div><div class="small text-muted">Munkaórák rögzítése munkaszámra</div></div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </a>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="assets/app.js?v=202612101103"></script>
+  <script src="assets/app.js?v=202612101125"></script>
   <script>
     (async () => {
       try {
         const s = await spRequireLogin();
         if (!s) return;
-        document.getElementById('userName').textContent = SP.me.nev;
-        document.getElementById('avatar').textContent = (SP.me.nev || '?').trim().charAt(0).toUpperCase();
+        document.getElementById('userName').textContent = (SP.me.nev || '').trim().split(/\s+/).slice(-1)[0];
         document.getElementById('loading').classList.add('hidden');
         document.getElementById('content').classList.remove('hidden');
       } catch (e) { spError(e, 'Belépési hiba'); }
