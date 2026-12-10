@@ -108,7 +108,7 @@ async function spFetchAll(builderFn) {
 }
 
 async function spLoadCommon() {
-  const [hol, set, prof] = await Promise.all([
+  let [hol, set, prof] = await Promise.all([
     sb.from('holidays').select('datum, nev, tipus'),
     sb.from('system_settings').select('key, value'),
     spFetchAll(() => sb.from('profiles_visible').select('*').order('nev')),
@@ -116,7 +116,8 @@ async function spLoadCommon() {
   SP.holidays = new Map((hol.data || []).map(h => [String(h.datum).slice(0, 10), h.tipus]));
   SP.holidayNames = new Map((hol.data || []).map(h => [String(h.datum).slice(0, 10), h.nev]));
   SP.settings = Object.fromEntries((set.data || []).map(s => [s.key, s.value]));
-  SP.allProfiles = prof;
+  SP.allProfiles = spMaskProfiles(prof);
+  prof = SP.allProfiles;
   SP.profiles = prof.filter(p => !p.rendszerfiok);
 }
 function isActiveProfile(p, onDate = todayYmd()) {
@@ -143,6 +144,7 @@ async function spRequireLogin() {
     return null;
   }
   SP.me = data;
+  await spStartViewAsIfAny();
   return session;
 }
 async function spLogout() {
@@ -165,6 +167,7 @@ function spShowNoAccess(email) {
 
 /* ---------- E-mail értesítő (Apps Script relay, a bejelentkezett munkamenettel azonosít) ---------- */
 async function spSendEmail(to, subject, text, html) {
+  if (SP.viewAs) return false;   // megtekintés módban nem megy ki levél
   if (!SP_CONFIG.EMAIL_RELAY_URL || !to || !String(to).includes('@')) return false;
   try {
     const { data: { session } } = await sb.auth.getSession();
@@ -256,4 +259,89 @@ function spConfirm(title, html, okText = 'Rendben', okCls = 'btn-primary') {
 /* ---------- Service worker (telepíthető app) ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+
+/* =====================================================================
+   „MEGTEKINTÉS ÍGY” MÓD – az admin (rendszerfiók) megnézheti, mit lát egy munkatárs.
+   Csak olvasható: írás, módosító RPC és e-mail le van tiltva. Minden megnyitás és
+   kilépés naplózva (admin_nezet_naplo). A mód a böngészőlap bezárásáig vagy a
+   Kilépésig tart (a Távollétkezelő és a Projektnyilvántartás között is megmarad).
+   Az adatbázis közben az admint látja, ezért a munkatárs láthatóságát itt, a
+   böngészőben utánozzuk (spInScope); a valódi védelmet ettől függetlenül a szerver adja.
+   ===================================================================== */
+const SP_VIEW_KEY = 'sp_view_as';
+const SP_READ_RPC = ['pn_nyitas_osszesito', 'tk_ho_egyenleg'];
+async function spStartViewAsIfAny() {
+  let target = null;
+  try { target = sessionStorage.getItem(SP_VIEW_KEY); } catch (e) { }
+  if (!target) return;
+  if (SP.me.jogosultsag !== 'admin') { try { sessionStorage.removeItem(SP_VIEW_KEY); } catch (e) { } return; }
+  const { data } = await sb.from('profiles_visible').select('*').eq('email', target).maybeSingle();
+  if (!data) { try { sessionStorage.removeItem(SP_VIEW_KEY); } catch (e) { } return; }
+  SP.realMe = SP.me;
+  SP.me = data;
+  SP.viewAs = true;
+  spInstallReadOnly();
+  spShowViewAsBar();
+}
+function spViewAsAllowed() { return (SP.realMe || SP.me)?.jogosultsag === 'admin'; }
+async function spViewAs(email) {
+  if (!spViewAsAllowed()) return;
+  const p = profileByEmail(email);
+  try { await spRawSb().from('admin_nezet_naplo').insert({ cel_email: email, cel_nev: p?.nev || email, esemeny: 'megnyitas' }); }
+  catch (e) { console.warn('[Megtekintés] napló', e); }
+  try { sessionStorage.setItem(SP_VIEW_KEY, email); } catch (e) { return spToast('A böngésző nem engedi a megtekintés módot.', 'danger'); }
+  window.location.href = window.location.pathname.split('/').pop().startsWith('projekt') ? 'projektnyilvantartas.html' : 'tavollet.html';
+}
+async function spExitViewAs() {
+  try { await spRawSb().from('admin_nezet_naplo').insert({ cel_email: SP.me.email, cel_nev: SP.me.nev, esemeny: 'kilepes' }); } catch (e) { }
+  try { sessionStorage.removeItem(SP_VIEW_KEY); } catch (e) { }
+  window.location.href = 'tavollet.html#admin';
+}
+let SP_RAW_FROM = null, SP_RAW_RPC = null;
+function spRawSb() { return SP_RAW_FROM ? { from: SP_RAW_FROM, rpc: SP_RAW_RPC } : sb; }
+function spInstallReadOnly() {
+  if (SP_RAW_FROM) return;
+  SP_RAW_FROM = sb.from.bind(sb); SP_RAW_RPC = sb.rpc.bind(sb);
+  const deny = () => { const e = new Error('Megtekintés módban nem lehet módosítani.'); spToast(e.message, 'warning'); throw e; };
+  sb.from = (t) => {
+    const q = SP_RAW_FROM(t);
+    ['insert', 'update', 'upsert', 'delete'].forEach(m => { q[m] = deny; });
+    return q;
+  };
+  sb.rpc = (fn, args) => SP_READ_RPC.includes(fn) ? SP_RAW_RPC(fn, args) : deny();
+}
+function spShowViewAsBar() {
+  const bar = document.createElement('div');
+  bar.id = 'spViewAsBar';
+  bar.innerHTML = `<i class="bi bi-eye-fill me-2"></i><strong>${esc(SP.me.nev)}</strong>&nbsp;nézete – csak megtekintés
+    <button class="btn btn-sm btn-dark ms-3 py-0" onclick="spExitViewAs()">Kilépés</button>`;
+  bar.style.cssText = 'position:sticky;top:0;z-index:2000;background:#facc15;color:#111;font-size:.85rem;padding:.45rem 1rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap';
+  document.body.prepend(bar);
+}
+/* A megnézett munkatárs kiket láthatna részletesen (a szerveri my_leave_scope mása) */
+function spInScope(email) {
+  if (!SP.viewAs) return true;
+  const me = SP.me;
+  if (['admin', 'boss'].includes(me.jogosultsag) || /(adminisztr|betekint|bérszám|berszam|payroll)/i.test(me.latott_fulek || '')) return true;
+  email = normEmail(email);
+  if (email === me.email) return true;
+  const t = profileByEmail(email);
+  if (t && (t.manager_email === me.email || t.boss_email === me.email)) return true;
+  return (SP.viewAsSubstituted || []).some(m => t && (t.manager_email === m || t.boss_email === m || t.email === m));
+}
+function spMaskLeaves(rows) {
+  if (!SP.viewAs) return rows;
+  const t = todayYmd();
+  SP.viewAsSubstituted = rows.filter(l => l.helyettes_email === SP.me.email && l.status === 'approved' && l.tipus !== 'Home office'
+    && l.kezdo_datum <= t && l.veg_datum >= t).map(l => l.user_email);
+  return rows.map(l => spInScope(l.user_email) ? l : {
+    ...l, megjegyzes: null,
+    tipus: ['Betegszabadság', 'Kegyeleti szabadság'].includes(l.tipus) ? 'Távol' : l.tipus });
+}
+function spMaskProfiles(rows) {
+  if (!SP.viewAs) return rows;
+  return rows.filter(p => !p.rendszerfiok || false).map(p => spInScope(p.email) ? p
+    : { ...p, statusz: /beteg/i.test(p.statusz || '') ? 'tartósan távol' : p.statusz });
 }
