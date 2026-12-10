@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101145" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101145" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101145" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101205" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101205" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101205" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -193,7 +193,7 @@
 
     <div id="adm-requests">
       <div class="sp-card mb-3"><div class="table-responsive"><table class="table table-sp align-middle mb-0">
-        <thead><tr><th>Munkatárs</th><th>Nap</th><th>Indoklás</th><th>Állapot</th><th class="text-center">Havi nyitás</th><th class="text-end">Véglegesítés</th></tr></thead>
+        <thead><tr><th>Munkatárs</th><th>Nap</th><th>Indoklás</th><th>Állapot</th><th class="text-center">Havi nyitás</th><th class="text-end">Megnyitás</th></tr></thead>
         <tbody id="admReqBody"></tbody></table></div></div>
       <div class="d-flex align-items-center gap-2 mb-2">
         <h6 class="fw-bold mb-0">Havi nyitás-összesítő</h6>
@@ -254,7 +254,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101145"></script>
+<script src="assets/app.js?v=202612101205"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -649,7 +649,7 @@ async function renderMonth() {
     || '<tr><td class="text-muted text-center py-3">Nincs rögzítés ebben a hónapban.</td></tr>';
   document.getElementById('myReqBody').innerHTML = PN.myReqs.filter(r => r.status !== 'cancelled').slice(0, 20).map(r => `<tr>
     <td class="text-nowrap">${huDate(r.datum)}</td><td class="small">${esc(r.indoklas)}</td>
-    <td>${statusBadge(r.status)}${r.nyitas_tipus ? `<div class="small text-muted">${esc(r.nyitas_tipus)}</div>` : ''}${r.status === 'approved' && r.expires_at ? `<div class="small text-muted">eddig: ${huDateTime(r.expires_at)}</div>` : ''}</td>
+    <td>${statusBadge(r.status)}${r.status === 'approved' && r.expires_at ? `<div class="small text-muted">eddig: ${huDateTime(r.expires_at)}</div>` : ''}</td>
     <td class="text-end">${['pending_level1', 'pending_admin'].includes(r.status) ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelReq('${r.id}')">Visszavonás</button>` : ''}</td></tr>`).join('')
     || '<tr><td colspan="4" class="text-muted text-center py-3">Nincs nyitási kérelmed.</td></tr>';
 }
@@ -766,8 +766,7 @@ async function renderAdminRequests() {
       <td class="text-center">${n} <span class="text-muted small">/ ${limit} büntetlen</span></td>
       <td class="text-end text-nowrap">
         <button class="btn btn-sm ${suggest === 'büntetéses' ? 'btn-warning' : 'btn-outline-warning'} py-0" onclick="adminDecide('${r.id}','büntetéses')">Büntetéses</button>
-        <button class="btn btn-sm ${suggest === 'büntetlen' ? 'btn-success' : 'btn-outline-success'} py-0" onclick="adminDecide('${r.id}','büntetlen')">Büntetlen</button>
-        <button class="btn btn-sm btn-outline-danger py-0" onclick="adminDecide('${r.id}','rejected')"><i class="bi bi-x-lg"></i></button></td></tr>`;
+        <button class="btn btn-sm ${suggest === 'büntetlen' ? 'btn-success' : 'btn-outline-success'} py-0" onclick="adminDecide('${r.id}','büntetlen')">Büntetlen</button></td></tr>`;
   }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nincs véglegesítésre váró kérelem.</td></tr>';
   renderOpenSummary();
 }
@@ -781,8 +780,8 @@ async function adminDecide(id, kind) {
       spSendEmail(data.user_email, `Nyitási kérelem elutasítva (${huDate(data.datum)})`, '', spMailHtml('Nyitási kérelmed elutasítva', [`Nap: <strong>${huDate(data.datum)}</strong>`], '#E73332'));
     } else {
       spToast(`Megnyitva (${kind}), ${huDateTime(data.expires_at)}-ig.`);
-      spSendEmail(data.user_email, `Nyitási kérelem jóváhagyva (${huDate(data.datum)})`, `A nap megnyílt, ${huDateTime(data.expires_at)}-ig pótolhatod.`,
-        spMailHtml('Nyitási kérelmed jóváhagyva 🔓', [`A(z) <strong>${huDate(data.datum)}</strong> nap megnyílt.`, `Eddig pótolhatod: <strong>${huDateTime(data.expires_at)}</strong>`], '#16a34a'));
+      spSendEmail(data.user_email, `Kinyílt a napod (${huDate(data.datum)})`, `A nap megnyílt, ${huDateTime(data.expires_at)}-ig pótolhatod.`,
+        spMailHtml('Kinyílt a napod 🔓', [`A(z) <strong>${huDate(data.datum)}</strong> nap megnyílt.`, `Eddig pótolhatod: <strong>${huDateTime(data.expires_at)}</strong>`], '#16a34a'));
     }
     renderAdminRequests();
   } catch (e) { spError(e, 'A döntés nem ment el'); }

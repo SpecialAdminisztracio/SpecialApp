@@ -107,7 +107,7 @@ body { background: #f3f3f1; }
 .sp-card > .card-header .text-muted, .sp-card > .card-header small { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .8rem; }
 .mycal-day.sel, .mycal-day.in-range { background: var(--se-teal-light) !important; }
 /* Nézeten belüli címek: fekete, nagybetűs (nem kék) */
-main h4.fw-bold, main h5.fw-bold, .container-xxl > section h5 { color: #111 !important; text-transform: uppercase; font-weight: 900 !important; letter-spacing: .02em; }
+main h4.fw-bold, main h5.fw-bold, main h6.fw-bold, .container-xxl > section h5 { color: #111 !important; text-transform: uppercase; font-weight: 900 !important; letter-spacing: .02em; }
 
 /* Mobil: az alsó menüsor ne takarja el az oldal alját.
    (A Bootstrap .py-3 !important szabálya felülírta a korábbi main-padding-et.) */
