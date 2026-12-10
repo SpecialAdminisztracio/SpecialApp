@@ -60,3 +60,21 @@ function doPost(e) {
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/**
+ * Próbalevél: a szerkesztőben válaszd ki ezt a függvényt és nyomd meg a Futtatás gombot.
+ * Első futtatáskor a Google engedélyt kér (e-mail küldése, külső kérések) – ezt egyszer el kell fogadni.
+ */
+function probaLevel() {
+  const me = Session.getActiveUser().getEmail();
+  MailApp.sendEmail({
+    to: me,
+    subject: 'Special Portál – próbalevél',
+    htmlBody: '<div style="font-family:Arial,sans-serif;max-width:520px;padding:20px;border:1px solid #e2e8f0;border-radius:10px">'
+      + '<img src="https://specialadminisztracio.github.io/SpecialApp/assets/logo-email-white.png" alt="Special Event" style="width:180px;margin-bottom:12px">'
+      + '<h3 style="color:#00A7B9;margin:0 0 10px;font-size:16px">Működik az e-mail küldés ✔</h3>'
+      + '<p style="font-size:14px;color:#333">Ha ezt a levelet látod, a Special Portál értesítései innen fognak kimenni.</p></div>',
+    name: 'Special Portál',
+  });
+  Logger.log('Próbalevél elküldve: ' + me + ' | Mai keret még: ' + MailApp.getRemainingDailyQuota());
+}
