@@ -14,8 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612091705" rel="stylesheet">
-  <link href="assets/portal.css?v=202612091705" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101009" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101009" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -207,12 +207,15 @@
       <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
         <input class="form-control form-control-sm" style="max-width:260px" placeholder="Keresés…" id="jobSearch" oninput="renderJobs()">
         <span class="small text-muted" id="jobCount"></span>
-        <button class="btn btn-primary btn-sm ms-auto" onclick="editJob(null)"><i class="bi bi-plus-lg me-1"></i>Új munkaszám</button>
+        <select class="form-select form-select-sm" style="width:auto" id="jobKind" onchange="renderJobs()">
+          <option value="">Mind</option><option value="belso">Csak belső tételek</option><option value="ms">Csak munkaszámok</option></select>
+        <button class="btn btn-primary btn-sm ms-auto" onclick="editJob(null, true)"><i class="bi bi-plus-lg me-1"></i>Új belső tétel</button>
+        <button class="btn btn-outline-primary btn-sm" onclick="editJob(null)"><i class="bi bi-plus-lg me-1"></i>Új munkaszám</button>
       </div>
       <div class="sp-card"><div class="table-responsive" style="max-height:60vh"><table class="table table-sp table-hover align-middle mb-0">
-        <thead><tr><th>Munkaszám</th><th>Megnevezés</th><th>Ügyfél</th><th>Aktív</th><th>Kedvenc mindenkinek</th><th></th></tr></thead>
+        <thead><tr><th>Kód</th><th>Megnevezés</th><th>Ügyfél</th><th>Aktív</th><th>Kedvenc mindenkinek</th><th></th></tr></thead>
         <tbody id="jobBody"></tbody></table></div></div>
-      <div class="small text-muted mt-2">A munkaszámok a Maconomy-szinkronnal frissülnek; kézzel csak kivételesen kell felvenni.</div>
+      <div class="small text-muted mt-2"><strong>Belső tétel</strong>: munkaszám nélküli tevékenység (pl. Adminisztráció, Egyéb, Csapatépítés) – a munkatársak a nevét látják, kódja automatikus (B01, B02…). A munkaszámok a Maconomy-szinkronnal frissülnek; kézzel csak kivételesen kell felvenni. A „Kedvenc mindenkinek” kapcsolóval bármelyik a rögzítés gyorsgombjai közé kerül.</div>
     </div>
 
     <div id="adm-cats" class="hidden">
@@ -232,7 +235,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612091705"></script>
+<script src="assets/app.js?v=202612101009"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -322,7 +325,14 @@ function monthBounds(val) {
   const n = new Date(y, m, 0).getDate();
   return { y, m, n, start: `${val}-01`, end: `${val}-${String(n).padStart(2, '0')}`, days: Array.from({ length: n }, (_, i) => `${val}-${String(i + 1).padStart(2, '0')}`) };
 }
-function jobLabel(ms) { const p = PN.projMap.get(ms); return p ? `${ms} – ${p.megnevezes || ''}` : ms; }
+function isInternal(ms) { return !!PN.projMap.get(ms)?.belso; }
+function jobLabel(ms) { const p = PN.projMap.get(ms); if (!p) return ms; return p.belso ? (p.megnevezes || ms) : `${ms} – ${p.megnevezes || ''}`; }
+/* Táblázatcellába: munkaszámnál szám + név, belső tételnél csak a név */
+function jobCell(ms, maxw = 260) {
+  const p = PN.projMap.get(ms);
+  if (p?.belso) return `<strong>${esc(p.megnevezes || ms)}</strong> <span class="badge text-bg-light border" style="font-size:.6rem">belső</span>`;
+  return `<strong>${esc(ms)}</strong> <span class="text-muted small text-truncate d-inline-block align-bottom" style="max-width:${maxw}px">${esc(p?.megnevezes || '')}</span>`;
+}
 function catName(id) { return PN.cats.find(c => c.id === id)?.nev || ''; }
 function fmtH(h) { return (Math.round(Number(h) * 100) / 100).toLocaleString('hu-HU'); }
 
@@ -366,7 +376,7 @@ function setupUi() {
   document.getElementById('lockMonth').value = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return ymd(d).slice(0, 7); })();
   // Munkaszám-kereső
   const inp = document.getElementById('jobInput');
-  inp.addEventListener('input', () => showJobResults(inp.value));
+  inp.addEventListener('input', () => { PN.picked = null; document.getElementById('jobPicked').innerHTML = ''; showJobResults(inp.value); });
   inp.addEventListener('focus', () => showJobResults(inp.value));
   inp.addEventListener('keydown', ev => {
     const items = [...document.querySelectorAll('#jobResults .item')];
@@ -397,15 +407,16 @@ function fillCats() {
 function showJobResults(q) {
   q = String(q || '').trim().toLowerCase();
   const box = document.getElementById('jobResults');
-  const list = PN.projects.filter(p => p.aktiv !== false && (!q || p.munkaszam.includes(q) || (p.megnevezes || '').toLowerCase().includes(q) || (p.ugyfel || '').toLowerCase().includes(q))).slice(0, 40);
+  const list = PN.projects.filter(p => p.aktiv !== false && (!q || p.munkaszam.toLowerCase().includes(q) || (p.megnevezes || '').toLowerCase().includes(q) || (p.ugyfel || '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.belso ? 1 : 0) - (a.belso ? 1 : 0)).slice(0, 40);
   if (!list.length) { box.innerHTML = `<div class="item text-muted">${PN.projects.length ? 'Nincs találat.' : 'Még nincs munkaszám az adatbázisban (Maconomy-szinkron).'}</div>`; box.classList.remove('hidden'); return; }
-  box.innerHTML = list.map((p, i) => `<div class="item ${i === 0 ? 'act' : ''}" data-ms="${esc(p.munkaszam)}" onclick="pickJob('${esc(p.munkaszam)}')"><span class="num">${esc(p.munkaszam)}</span>${esc(p.megnevezes || '')}${p.ugyfel ? `<span class="text-muted"> · ${esc(p.ugyfel)}</span>` : ''}</div>`).join('');
+  box.innerHTML = list.map((p, i) => `<div class="item ${i === 0 ? 'act' : ''}" data-ms="${esc(p.munkaszam)}" onclick="pickJob('${esc(p.munkaszam)}')">${p.belso ? `<span class="badge text-bg-light border me-1">belső</span><strong>${esc(p.megnevezes || p.munkaszam)}</strong>` : `<span class="num">${esc(p.munkaszam)}</span>${esc(p.megnevezes || '')}${p.ugyfel ? `<span class="text-muted"> · ${esc(p.ugyfel)}</span>` : ''}`}</div>`).join('');
   box.classList.remove('hidden');
 }
 function hideJobResults() { document.getElementById('jobResults').classList.add('hidden'); }
 function pickJob(ms) {
   PN.picked = ms;
-  document.getElementById('jobInput').value = ms;
+  document.getElementById('jobInput').value = isInternal(ms) ? (PN.projMap.get(ms).megnevezes || ms) : ms;
   const isFav = PN.favs.includes(ms);
   document.getElementById('jobPicked').innerHTML = `<i class="bi bi-check-circle-fill text-teal me-1"></i>${esc(jobLabel(ms))}
     <button class="btn btn-link btn-sm p-0 ms-2" onclick="toggleFav('${esc(ms)}')">${isFav ? '<i class="bi bi-star-fill text-warning"></i> kedvenc' : '<i class="bi bi-star"></i> kedvencekhez'}</button>`;
@@ -413,9 +424,10 @@ function pickJob(ms) {
   document.getElementById('hoursInput').focus();
 }
 function renderFavs() {
-  const all = [...new Set([...PN.gfavs, ...PN.favs])].filter(ms => PN.projMap.has(ms) || PN.favs.includes(ms));
+  const all = [...new Set([...PN.gfavs, ...PN.favs])].filter(ms => PN.projMap.has(ms) && PN.projMap.get(ms).aktiv !== false)
+    .sort((a, b) => (isInternal(b) ? 1 : 0) - (isInternal(a) ? 1 : 0));
   document.getElementById('favChips').innerHTML = all.map(ms => `<span class="fav-chip ${PN.gfavs.includes(ms) ? 'global' : ''}" onclick="pickJob('${esc(ms)}')" title="${esc(jobLabel(ms))}">
-    <strong>${esc(ms)}</strong> <span class="text-muted text-truncate" style="max-width:120px">${esc(PN.projMap.get(ms)?.megnevezes || '')}</span>
+    ${isInternal(ms) ? `<strong>${esc(PN.projMap.get(ms).megnevezes || ms)}</strong>` : `<strong>${esc(ms)}</strong> <span class="text-muted text-truncate" style="max-width:120px">${esc(PN.projMap.get(ms)?.megnevezes || '')}</span>`}
     ${PN.favs.includes(ms) ? `<button class="x" onclick="event.stopPropagation();toggleFav('${esc(ms)}')" title="Eltávolítás">×</button>` : ''}</span>`).join('');
 }
 async function toggleFav(ms) {
@@ -481,7 +493,7 @@ function renderDay(d) {
   if (c.ok && !isWorkday(d)) document.getElementById('weekendChk').checked = true;
 
   document.getElementById('dayBody').innerHTML = rows.length ? rows.map(l => `<tr>
-      <td><strong>${esc(l.munkaszam)}</strong><div class="text-muted small text-truncate" style="max-width:260px">${esc(PN.projMap.get(l.munkaszam)?.megnevezes || '')}</div>
+      <td>${jobCell(l.munkaszam)}
         ${l.hetvegi_esemeny ? '<span class="badge text-bg-light border">hétvégi</span> ' : ''}${l.ejszakai_esemeny ? '<span class="badge text-bg-dark">éjszakai</span>' : ''}${l.megjegyzes ? `<div class="small fst-italic text-muted">${esc(l.megjegyzes)}</div>` : ''}</td>
       <td class="small">${esc(catName(l.kategoria_id))}</td>
       <td class="text-center fw-bold">${fmtH(l.oraszam)}</td>
@@ -493,6 +505,7 @@ function renderDay(d) {
 async function saveLog() {
   const d = document.getElementById('logDate').value;
   const ms = PN.picked || document.getElementById('jobInput').value.trim();
+  if (isInternal(ms) && PN.projMap.get(ms).aktiv === false) return spToast('Ez a belső tétel már nem aktív.', 'danger');
   const h = Number(String(document.getElementById('hoursInput').value).replace(',', '.'));
   const cat = document.getElementById('catSelect').value;
   if (!PN.projMap.has(ms)) return spToast('Válassz munkaszámot a listából.', 'danger');
@@ -587,7 +600,7 @@ async function renderMonth() {
   document.getElementById('monthDays').innerHTML = html;
   const byJob = {}; PN.myLogs.forEach(l => byJob[l.munkaszam] = (byJob[l.munkaszam] || 0) + Number(l.oraszam));
   document.getElementById('byJobBody').innerHTML = Object.entries(byJob).sort((a, b) => b[1] - a[1]).map(([ms, h]) =>
-    `<tr><td><strong>${esc(ms)}</strong> <span class="text-muted small">${esc(PN.projMap.get(ms)?.megnevezes || '')}</span></td><td class="text-end fw-bold">${fmtH(h)}</td></tr>`).join('')
+    `<tr><td>${jobCell(ms)}</td><td class="text-end fw-bold">${fmtH(h)}</td></tr>`).join('')
     || '<tr><td class="text-muted text-center py-3">Nincs rögzítés ebben a hónapban.</td></tr>';
   document.getElementById('myReqBody').innerHTML = PN.myReqs.filter(r => r.status !== 'cancelled').slice(0, 20).map(r => `<tr>
     <td class="text-nowrap">${huDate(r.datum)}</td><td class="small">${esc(r.indoklas)}</td>
@@ -643,7 +656,7 @@ async function renderTeam() {
 function personBreakdown(email) {
   const pl = (PN.teamLogs || []).filter(l => l.user_email === email);
   const byJob = {}; pl.forEach(l => byJob[l.munkaszam] = (byJob[l.munkaszam] || 0) + Number(l.oraszam));
-  const rows = Object.entries(byJob).sort((a, b) => b[1] - a[1]).map(([ms, h]) => `<tr><td><strong>${esc(ms)}</strong> <span class="small text-muted">${esc(PN.projMap.get(ms)?.megnevezes || '')}</span></td><td class="text-end fw-bold">${fmtH(h)}</td></tr>`).join('');
+  const rows = Object.entries(byJob).sort((a, b) => b[1] - a[1]).map(([ms, h]) => `<tr><td>${jobCell(ms)}</td><td class="text-end fw-bold">${fmtH(h)}</td></tr>`).join('');
   spModal(`${nameOf(email)} – ${HU_MONTHS[PN.teamMonth.m - 1]}`, `<table class="table table-sp mb-0"><tbody>${rows || '<tr><td class="text-muted">Nincs rögzítés.</td></tr>'}</tbody></table>`);
 }
 async function leaderDecide(id, status) {
@@ -666,8 +679,8 @@ async function leaderDecide(id, status) {
 }
 function exportTeamCsv() {
   const rows = (PN.teamLogs || []).slice().sort((a, b) => (a.nev || '').localeCompare(b.nev || '', 'hu') || a.datum.localeCompare(b.datum));
-  const head = ['Dátum', 'Munkatárs', 'E-mail', 'Munkaszám', 'Megnevezés', 'Tevékenység', 'Óra', 'Hétvégi', 'Éjszakai', 'Megjegyzés'];
-  const lines = [head].concat(rows.map(l => [l.datum, l.nev || nameOf(l.user_email), l.user_email, l.munkaszam, PN.projMap.get(l.munkaszam)?.megnevezes || '', catName(l.kategoria_id),
+  const head = ['Dátum', 'Munkatárs', 'E-mail', 'Munkaszám', 'Megnevezés', 'Belső tétel', 'Tevékenység', 'Óra', 'Hétvégi', 'Éjszakai', 'Megjegyzés'];
+  const lines = [head].concat(rows.map(l => [l.datum, l.nev || nameOf(l.user_email), l.user_email, l.munkaszam, PN.projMap.get(l.munkaszam)?.megnevezes || '', isInternal(l.munkaszam) ? 'igen' : '', catName(l.kategoria_id),
     String(l.oraszam).replace('.', ','), l.hetvegi_esemeny ? 'igen' : '', l.ejszakai_esemeny ? 'igen' : '', l.megjegyzes || '']));
   const csv = '﻿' + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a');
@@ -756,35 +769,55 @@ async function unlockMonth(m) {
 
 function renderJobs() {
   const q = document.getElementById('jobSearch').value.trim().toLowerCase();
-  const list = PN.projects.filter(p => !q || p.munkaszam.includes(q) || (p.megnevezes || '').toLowerCase().includes(q) || (p.ugyfel || '').toLowerCase().includes(q));
-  document.getElementById('jobCount').textContent = `${list.length} munkaszám`;
+  const kind = document.getElementById('jobKind').value;
+  const list = PN.projects.filter(p => (!kind || (kind === 'belso') === !!p.belso)
+      && (!q || p.munkaszam.toLowerCase().includes(q) || (p.megnevezes || '').toLowerCase().includes(q) || (p.ugyfel || '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.belso ? 1 : 0) - (a.belso ? 1 : 0));
+  document.getElementById('jobCount').textContent = `${list.length} tétel`;
   document.getElementById('jobBody').innerHTML = list.slice(0, 300).map(p => `<tr>
-    <td class="fw-bold">${esc(p.munkaszam)}</td><td>${esc(p.megnevezes || '')}</td><td class="small">${esc(p.ugyfel || '')}</td>
+    <td class="fw-bold">${esc(p.munkaszam)}${p.belso ? ' <span class="badge text-bg-light border" style="font-size:.6rem">belső</span>' : ''}</td><td>${esc(p.megnevezes || '')}</td><td class="small">${esc(p.ugyfel || '')}</td>
     <td>${p.aktiv !== false ? '<span class="badge text-bg-success">aktív</span>' : '<span class="badge text-bg-secondary">lezárt</span>'}</td>
     <td><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" ${PN.gfavs.includes(p.munkaszam) ? 'checked' : ''} onchange="toggleGlobalFav('${esc(p.munkaszam)}', this.checked)"></div></td>
     <td class="text-end"><button class="btn btn-sm btn-outline-secondary py-0" onclick="editJob('${esc(p.munkaszam)}')"><i class="bi bi-pencil"></i></button></td></tr>`).join('')
     || '<tr><td colspan="6" class="text-center text-muted py-4">Még nincs munkaszám. A Maconomy-szinkron tölti fel, vagy vegyél fel egyet kézzel.</td></tr>';
 }
-function editJob(ms) {
-  const p = ms ? PN.projMap.get(ms) : { aktiv: true };
-  spModal(ms ? 'Munkaszám szerkesztése' : 'Új munkaszám', `
-    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Munkaszám</label><input class="form-control" id="jMs" value="${esc(ms || '')}" ${ms ? 'disabled' : ''} placeholder="pl. 127001"></div>
-    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Megnevezés</label><input class="form-control" id="jName" value="${esc(p.megnevezes || '')}"></div>
-    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Ügyfél</label><input class="form-control" id="jClient" value="${esc(p.ugyfel || '')}"></div>
-    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="jActive" ${p.aktiv !== false ? 'checked' : ''}><label class="form-check-label small" for="jActive">Aktív (rögzíthető)</label></div>`,
-    `<button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Mégse</button><button class="btn btn-primary btn-sm" onclick="saveJob(${ms ? `'${esc(ms)}'` : 'null'})">Mentés</button>`);
+function nextInternalCode() {
+  const n = PN.projects.filter(p => p.belso).map(p => parseInt(p.munkaszam.slice(1), 10)).filter(x => !isNaN(x));
+  return 'B' + String((n.length ? Math.max(...n) : 0) + 1).padStart(2, '0');
 }
-async function saveJob(ms) {
-  const row = { megnevezes: document.getElementById('jName').value.trim() || null, ugyfel: document.getElementById('jClient').value.trim() || null, aktiv: document.getElementById('jActive').checked };
+function editJob(ms, internal = false) {
+  const p = ms ? PN.projMap.get(ms) : { aktiv: true, belso: internal };
+  const b = !!p.belso;
+  const title = ms ? (b ? 'Belső tétel szerkesztése' : 'Munkaszám szerkesztése') : (b ? 'Új belső tétel' : 'Új munkaszám');
+  spModal(title, `
+    <div class="mb-2"><label class="form-label small fw-semibold mb-1">${b ? 'Kód (automatikus)' : 'Munkaszám'}</label><input class="form-control" id="jMs" value="${esc(ms || (b ? nextInternalCode() : ''))}" ${ms || b ? 'disabled' : ''} placeholder="pl. 127001"></div>
+    <div class="mb-2"><label class="form-label small fw-semibold mb-1">${b ? 'Név (ezt látják a munkatársak) *' : 'Megnevezés'}</label><input class="form-control" id="jName" value="${esc(p.megnevezes || '')}" placeholder="${b ? 'pl. Csapatépítés' : ''}"></div>
+    <div class="mb-2 ${b ? 'hidden' : ''}"><label class="form-label small fw-semibold mb-1">Ügyfél</label><input class="form-control" id="jClient" value="${esc(p.ugyfel || '')}"></div>
+    ${!ms && b ? '<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="jFav" checked><label class="form-check-label small" for="jFav">Kedvenc mindenkinek (gyorsgomb a rögzítésnél)</label></div>' : ''}
+    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="jActive" ${p.aktiv !== false ? 'checked' : ''}><label class="form-check-label small" for="jActive">Aktív (rögzíthető)</label></div>`,
+    `<button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Mégse</button><button class="btn btn-primary btn-sm" onclick="saveJob(${ms ? `'${esc(ms)}'` : 'null'}, ${b})">Mentés</button>`);
+}
+async function saveJob(ms, internal = false) {
+  const row = { megnevezes: document.getElementById('jName').value.trim() || null, ugyfel: internal ? null : (document.getElementById('jClient').value.trim() || null), aktiv: document.getElementById('jActive').checked };
+  if (internal && !row.megnevezes) return spToast('Add meg a belső tétel nevét.', 'danger');
+  if (internal && PN.projects.some(p => p.belso && p.munkaszam !== ms && (p.megnevezes || '').toLowerCase() === row.megnevezes.toLowerCase()))
+    return spToast('Már van ilyen nevű belső tétel.', 'danger');
   try {
-    let q;
+    let q, newCode = null;
     if (ms) q = sb.from('projects').update(row).eq('munkaszam', ms);
-    else {
+    else if (internal) {
+      newCode = nextInternalCode();
+      q = sb.from('projects').insert({ munkaszam: newCode, belso: true, ...row });
+    } else {
       const nm = document.getElementById('jMs').value.trim();
       if (!/^1\d{5,6}$/.test(nm)) return spToast('A munkaszám formátuma: 1 + év (2 jegy) + sorszám, pl. 127001.', 'danger');
       q = sb.from('projects').insert({ munkaszam: nm, ...row });
     }
     const { error } = await q; if (error) throw error;
+    if (newCode && document.getElementById('jFav')?.checked) {
+      const { error: e2 } = await sb.from('global_favorites').insert({ munkaszam: newCode, created_by: SP.me.email });
+      if (e2) throw e2;
+    }
     spCloseModal(); await loadBase(); renderJobs(); spToast('Mentve.');
   } catch (e) { spError(e, 'Nem sikerült menteni'); }
 }
