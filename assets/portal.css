@@ -150,3 +150,14 @@ h5.fw-bold { font-weight: 600 !important; }
 .mycal-day { border-color: #f0f1f3 !important; border-radius: 10px; }
 .mycal-day.off { background: #fafafa !important; }
 .mycal-day.today { border: 1.5px solid var(--se-teal) !important; }
+
+/* Vissza a színes (türkiz) kiemelések – 2026-12-10 kérésre */
+.sp-topbar .nav-link { border-radius: 10px; padding: .45rem .8rem; margin: 0 .1rem; }
+.sp-topbar .nav-link:hover { background: var(--se-teal-light) !important; color: var(--se-teal-dark); }
+.sp-topbar .nav-link.active { background: var(--se-teal) !important; color: #fff; box-shadow: none; }
+.sp-topbar .nav-link i { display: inline; }
+.sp-card .card-header i { display: inline; color: var(--se-teal-dark); }
+.day-pill.sel { background: var(--se-teal) !important; color: #fff !important; }
+.day-pill.sel .h { color: #fff !important; }
+.mycal-day.today { border: 2px solid var(--se-red) !important; }
+.mycal-day.sel { background: var(--se-teal-light) !important; border-color: var(--se-teal) !important; }
