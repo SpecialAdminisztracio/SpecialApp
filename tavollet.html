@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101300" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101300" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101300" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101330" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101330" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101335" rel="stylesheet">
 </head>
 <body>
 
@@ -155,10 +155,12 @@
         <input type="month" class="form-control form-control-sm" id="payMonth" style="width:150px" onchange="renderPayroll()">
         <button class="btn btn-outline-secondary" onclick="shiftMonth('pay',1)"><i class="bi bi-chevron-right"></i></button>
       </div>
-      <button class="btn btn-outline-primary btn-sm ms-auto" onclick="exportPayrollCsv()"><i class="bi bi-download me-1"></i>CSV letöltése</button>
+      <button class="btn btn-outline-primary btn-sm ms-auto" id="payRecBtn" onclick="payRecord()"><i class="bi bi-plus-lg me-1"></i>Távollét rögzítése</button>
+      <button class="btn btn-primary btn-sm" onclick="exportPayrollXlsx()"><i class="bi bi-file-earmark-excel me-1"></i>Excel letöltése</button>
     </div>
     <div class="sp-matrix-wrap"><table class="sp-matrix" id="payTable"></table></div>
-    <div class="small text-muted mt-2">A számok munkanapban értendők, csak jóváhagyott távollétekből. A „még kivehető” a hónap végéig jóváhagyott szabadságokkal számol.</div>
+    <div class="small text-muted mt-2">A számok munkanapban értendők, csak jóváhagyott távollétekből. A „még kivehető” a hónap végéig jóváhagyott szabadságokkal számol.
+      Munkanapra kattintva távollétet rögzíthetsz a munkatárs nevére; a <span class="lv-badge bsz" style="background:#00A7B9;color:#fff">SZ</span> jelölésű napokat a bérszámfejtés rögzítette (rákattintva módosíthatók, törölhetők).</div>
   </section>
 
   <!-- ===== ADMINISZTRÁCIÓ ===== -->
@@ -225,7 +227,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101255"></script>
+<script src="assets/app.js?v=202612101330"></script>
 <script>
 /* =====================================================================
    Távollétkezelő – Special Portál
@@ -395,7 +397,7 @@ function renderMyCalendar() {
     const badges = work ? mine.filter(l => d >= l.kezdo_datum && d <= l.veg_datum).map(l => {
       const ty = leaveType(l.tipus);
       const pend = l.status !== 'approved';
-      return `<div class="mycal-badge ${pend ? 'pending' : ''}" style="background:${ty.bg};color:${ty.fg}" title="${esc(l.tipus)} – ${esc(STATUS_LABEL[l.status]?.t || l.status)}">${ty.code}${l.kereten_feluli ? '+' : ''}${pend ? ' ⏳' : ''}</div>`;
+      return `<div class="mycal-badge ${pend ? 'pending' : ''} ${isBsz(l) ? 'bsz' : ''}" style="background:${ty.bg};color:${ty.fg}" title="${esc(l.tipus)} – ${esc(isBsz(l) ? bszTitle(l) : (STATUS_LABEL[l.status]?.t || l.status))}">${ty.code}${l.kereten_feluli ? '+' : ''}${pend ? ' ⏳' : ''}</div>`;
     }).join('') : '';
     const inSel = from && to && d >= from && d <= to;
     html += `<div class="mycal-day ${work ? '' : 'off'} ${d === t ? 'today' : ''} ${inSel ? 'sel' : ''}" ${hol ? `title="${esc(hol)}"` : ''} onclick="myCalPick('${d}')">
@@ -423,11 +425,11 @@ function renderMyRequests() {
     const days = countWorkdays(l.kezdo_datum, l.veg_datum);
     const who = l.status === 'pending_level1' && l.approver_email ? `<div class="text-muted" style="font-size:.7rem">${esc(nameOf(l.approver_email))}</div>` : '';
     return `<tr>
-      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(l.tipus)}${l.kereten_feluli ? ' <span class="badge text-bg-light border">kereten felüli</span>' : ''}</td>
+      <td><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span> ${esc(l.tipus)}${l.kereten_feluli ? ' <span class="badge text-bg-light border">kereten felüli</span>' : ''}${isBsz(l) ? ` <span class="badge bsz-tag" title="${esc(bszTitle(l))}">Bérszámfejtés rögzítette</span>` : ''}</td>
       <td class="text-nowrap">${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}${l.helyettes_email ? `<div class="text-muted" style="font-size:.7rem">helyettes: ${esc(nameOf(l.helyettes_email))}</div>` : ''}</td>
       <td class="text-center">${days}</td>
       <td>${statusBadge(l.status)}${who}</td>
-      <td class="text-end">${l.status === 'pending_level1' ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
+      <td class="text-end">${l.status === 'pending_level1' && !isBsz(l) ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
   }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nincs kérelem ebben az évben.</td></tr>';
 }
 
@@ -588,12 +590,20 @@ function dayHeaders(mi) {
     return `<th class="day ${d === t ? 'today' : off ? 'off' : ''}" ${nm ? `title="${esc(nm)}"` : ''}>${Number(d.slice(8))}<div style="font-weight:500;font-size:.6rem">${HU_DAYS_SHORT[parseYmd(d).getDay()]}</div></th>`;
   }).join('');
 }
-function dayCells(p, mi, map) {
+function isBsz(l) { return !!(l && l.berszamfejtes_rogzitette); }
+function bszTitle(l) {
+  return `Bérszámfejtés által rögzítve – ${nameOf(l.berszamfejtes_rogzitette)}${l.berszamfejtes_rogzitve ? ' (' + huDate(String(l.berszamfejtes_rogzitve).slice(0, 10)) + ')' : ''}${l.megjegyzes ? ' · ' + l.megjegyzes : ''}`;
+}
+function dayCells(p, mi, map, payroll = false) {
+  const editable = payroll && canSeePayroll() && !SP.viewAs;
   return mi.days.map(d => {
     const off = !isWorkday(d);
     const x = map[d];
-    const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(x.l.tipus)}${x.pending ? ' (függő)' : ''}">${x.t.code}</span>` : '';
-    return `<td class="day ${off ? 'off' : ''}">${badge}</td>`;
+    const bsz = x && isBsz(x.l);
+    const title = x ? (bsz ? `${x.l.tipus} · ${bszTitle(x.l)}` : `${x.l.tipus}${x.pending ? ' (függő)' : ''}`) : '';
+    const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''} ${bsz ? 'bsz' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(title)}">${x.t.code}</span>` : '';
+    const click = editable && !off ? ` onclick="payCellClick(event,'${esc(p.email)}','${d}')" style="cursor:pointer"` : '';
+    return `<td class="day ${off ? 'off' : ''}"${click}>${badge}</td>`;
   }).join('');
 }
 function selRow(tr) { const was = tr.classList.contains('sel'); tr.parentElement.querySelectorAll('tr').forEach(r => r.classList.remove('sel')); if (!was) tr.classList.add('sel'); }
@@ -701,26 +711,120 @@ function payrollData() {
   }) };
 }
 function renderPayroll() {
+  document.getElementById('payRecBtn').classList.toggle('hidden', !!SP.viewAs);
   const { mi, rows } = payrollData();
   const typeHead = LEAVE_TYPES.map(t => `<th class="sum" title="${esc(t.tipus)}"><span class="lv-badge" style="background:${t.bg};color:${t.fg}">${t.code}</span></th>`).join('');
   const body = rows.map(r => `<tr onclick="selRow(this)"><td class="col-name" title="${esc(r.p.nev)}">${esc(r.p.nev)}</td>
     <td class="sum text-muted">${Number(r.p.eves_keret) || 0}</td><td class="sum ${r.leftSz <= 0 ? 'text-red' : 'text-teal'}">${r.leftSz}</td><td class="sum ${r.leftT <= 0 ? 'text-muted' : 'text-teal'}">${r.leftT}</td>
     ${PAY_TYPES.map(t => `<td class="sum ${r.counts[t] ? '' : 'text-muted'}">${r.counts[t] || '–'}</td>`).join('')}
-    ${dayCells(r.p, mi, r.map)}</tr>`).join('');
+    ${dayCells(r.p, mi, r.map, true)}</tr>`).join('');
   document.getElementById('payTable').innerHTML = `<thead><tr><th class="col-name">${HU_MONTHS[mi.m - 1]} ${mi.y}</th>
     <th class="sum">Éves<br>keret</th><th class="sum">Még<br>kiv.</th><th class="sum">Tavalyi<br>még kiv.</th>${typeHead}${dayHeaders(mi)}</tr></thead>
     <tbody>${body || `<tr><td colspan="${mi.n + 11}" class="text-muted py-4">Nincs adat.</td></tr>`}</tbody>`;
 }
-function exportPayrollCsv() {
+/* ---------- Bérszámfejtés által rögzített távollét ---------- */
+const BSZ_TYPES = ['Szabadság', 'Tavalyi szabadság', 'Betegszabadság', 'Apaszabadság', 'Fizetés nélküli szabadság', 'Kegyeleti szabadság'];
+function payCellClick(ev, email, d) {
+  ev.stopPropagation();
+  const l = TL.leaves.find(x => x.user_email === email && activeLeaf(x) && x.tipus !== 'Home office' && x.kezdo_datum <= d && x.veg_datum >= d);
+  if (l && !isBsz(l)) return spToast(`${esc(nameOf(email))}: ${esc(l.tipus)} (${huDate(l.kezdo_datum)}${l.veg_datum !== l.kezdo_datum ? ' – ' + huDate(l.veg_datum) : ''}) – ezt a munkatárs kérte, itt nem módosítható.`, 'secondary');
+  payRecord(email, d, l || null);
+}
+function payRecord(email = '', d = '', l = null) {
+  if (!canSeePayroll() || SP.viewAs) return;
+  const people = SP.profiles.filter(p => isActiveProfile(p)).sort((a, b) => a.nev.localeCompare(b.nev, 'hu'));
+  const from = l ? l.kezdo_datum : (d || todayYmd()), to = l ? l.veg_datum : (d || todayYmd());
+  spModal(l ? 'Rögzített távollét módosítása' : 'Távollét rögzítése (bérszámfejtés)', `
+    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Munkatárs</label>
+      <select class="form-select" id="bszWho" ${l || email ? 'disabled' : ''}><option value="">– válassz –</option>${people.map(p => `<option value="${esc(p.email)}" ${p.email === (l?.user_email || email) ? 'selected' : ''}>${esc(p.nev)}</option>`).join('')}</select></div>
+    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Típus</label>
+      <select class="form-select" id="bszType">${BSZ_TYPES.map(t => `<option ${l?.tipus === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+    <div class="row g-2 mb-2">
+      <div class="col"><label class="form-label small fw-semibold mb-1">Első nap</label><input type="date" class="form-control" id="bszFrom" value="${from}"></div>
+      <div class="col"><label class="form-label small fw-semibold mb-1">Utolsó nap</label><input type="date" class="form-control" id="bszTo" value="${to}"></div></div>
+    <div class="mb-2"><label class="form-label small fw-semibold mb-1">Megjegyzés <span class="text-muted fw-normal">(nem kötelező)</span></label>
+      <input class="form-control" id="bszNote" value="${esc(l?.megjegyzes || '')}" placeholder="pl. utólag jelezte"></div>
+    <div class="small text-muted">Jóváhagyott távollétként kerül be, értesítés nélkül. Mindenhol „bérszámfejtés által rögzítve” jelöléssel látszik; a munkatárs nem módosíthatja.
+    ${l ? `<br>${esc(bszTitle(l))}` : ''}</div>`,
+    `${l ? `<button class="btn btn-outline-danger btn-sm me-auto" onclick="payDelete('${l.id}')"><i class="bi bi-trash me-1"></i>Törlés</button>` : ''}
+     <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Mégse</button>
+     <button class="btn btn-primary btn-sm" onclick="paySave(${l ? `'${l.id}'` : 'null'})">Mentés</button>`);
+}
+async function paySave(id) {
+  const who = document.getElementById('bszWho').value, tipus = document.getElementById('bszType').value;
+  const from = document.getElementById('bszFrom').value, to = document.getElementById('bszTo').value || from;
+  const note = document.getElementById('bszNote').value.trim() || null;
+  if (!who) return spToast('Válaszd ki a munkatársat.', 'danger');
+  if (!from || to < from) return spToast('Hibás időszak.', 'danger');
+  try {
+    const { error } = id
+      ? await sb.rpc('payroll_tavollet_modosit', { p_id: id, p_tipus: tipus, p_tol: from, p_ig: to, p_megjegyzes: note })
+      : await sb.rpc('payroll_tavollet_rogzit', { p_email: who, p_tipus: tipus, p_tol: from, p_ig: to, p_megjegyzes: note });
+    if (error) throw error;
+    spCloseModal(); spToast(id ? 'Módosítva.' : 'Rögzítve.');
+    await loadLeaves(); renderPayroll();
+  } catch (e) { spError(e, 'Nem sikerült menteni'); }
+}
+async function payDelete(id) {
+  if (!await spConfirm('Törlés', '<p class="small mb-0">Biztosan törlöd ezt a bérszámfejtés által rögzített távollétet?</p>', 'Törlés', 'btn-danger')) return;
+  try {
+    const { error } = await sb.rpc('payroll_tavollet_torol', { p_id: id }); if (error) throw error;
+    spCloseModal(); spToast('Törölve.', 'secondary');
+    await loadLeaves(); renderPayroll();
+  } catch (e) { spError(e, 'Nem sikerült törölni'); }
+}
+
+/* ---------- Excel export ---------- */
+function loadXlsxLib() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+    sc.onload = res; sc.onerror = () => rej(new Error('Az Excel-modul nem töltődött be.'));
+    document.head.appendChild(sc);
+  });
+}
+async function exportPayrollXlsx() {
+  try { await loadXlsxLib(); } catch (e) { return spError(e); }
   const { mi, rows } = payrollData();
-  const head = ['Név', 'E-mail', 'Csapat', 'Éves keret', 'Még kivehető', 'Tavalyi még kivehető', ...PAY_TYPES, ...mi.days.map(d => d.slice(8))];
-  const lines = [head].concat(rows.map(r => [r.p.nev, r.p.email, r.p.csoport || '', Number(r.p.eves_keret) || 0, r.leftSz, r.leftT,
-    ...PAY_TYPES.map(t => r.counts[t]), ...mi.days.map(d => r.map[d] ? r.map[d].t.code : (isWorkday(d) ? '' : '-'))]));
-  const csv = '﻿' + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `berszamfejtes_${mi.y}-${String(mi.m).padStart(2, '0')}.csv`;
-  a.click();
+  const hex = c => c.replace('#', '').toUpperCase();
+  const border = { top: { style: 'thin', color: { rgb: 'E2E8F0' } }, bottom: { style: 'thin', color: { rgb: 'E2E8F0' } }, left: { style: 'thin', color: { rgb: 'E2E8F0' } }, right: { style: 'thin', color: { rgb: 'E2E8F0' } } };
+  const H = { font: { bold: true, color: { rgb: '0B0B0B' } }, fill: { fgColor: { rgb: 'F1F5F9' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border };
+  const HOFF = { ...H, fill: { fgColor: { rgb: '64748B' } }, font: { bold: true, color: { rgb: 'FFFFFF' } } };
+  const C = { alignment: { horizontal: 'center', vertical: 'center' }, border };
+  const OFF = { ...C, fill: { fgColor: { rgb: 'F1F5F9' } } };
+  const head = ['Név', 'Csapat', 'Éves keret', 'Még kivehető', 'Tavalyi még kivehető', ...PAY_TYPES, ...mi.days.map(d => `${Number(d.slice(8))}.\n${HU_DAYS_SHORT[parseYmd(d).getDay()]}`)];
+  const fixed = 5 + PAY_TYPES.length;
+  const aoa = [head.map((h, i) => ({ v: h, t: 's', s: i >= fixed && !isWorkday(mi.days[i - fixed]) ? HOFF : H }))];
+  rows.forEach(r => {
+    const line = [
+      { v: r.p.nev, t: 's', s: { font: { bold: true }, border } }, { v: r.p.csoport || '', t: 's', s: { border } },
+      { v: Number(r.p.eves_keret) || 0, t: 'n', s: C }, { v: r.leftSz, t: 'n', s: C }, { v: r.leftT, t: 'n', s: C },
+      ...PAY_TYPES.map(t => ({ v: r.counts[t] || 0, t: 'n', s: { ...C, font: { color: { rgb: r.counts[t] ? '0B0B0B' : 'A0A0A0' } } } })),
+    ];
+    mi.days.forEach(d => {
+      const x = r.map[d];
+      if (!x) { line.push({ v: '', t: 's', s: isWorkday(d) ? C : OFF }); return; }
+      const bsz = isBsz(x.l);
+      const cell = { v: x.t.code, t: 's', s: { ...C, font: { bold: true, italic: bsz, color: { rgb: hex(x.t.fg) } }, fill: { fgColor: { rgb: hex(x.t.bg) } },
+        border: bsz ? { top: { style: 'dotted', color: { rgb: '7C3AED' } }, bottom: { style: 'dotted', color: { rgb: '7C3AED' } }, left: { style: 'dotted', color: { rgb: '7C3AED' } }, right: { style: 'dotted', color: { rgb: '7C3AED' } } } : border } };
+      if (bsz) cell.c = [{ a: 'Special Portál', t: bszTitle(x.l) }];
+      line.push(cell);
+    });
+    aoa.push(line);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 7 }, { wch: 9 }, { wch: 9 }, ...PAY_TYPES.map(() => ({ wch: 6 })), ...mi.days.map(() => ({ wch: 4.5 }))];
+  ws['!rows'] = [{ hpt: 30 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `${mi.y}-${String(mi.m).padStart(2, '0')}`);
+  // Jelmagyarázat
+  const leg = [[{ v: 'Jelölés', t: 's', s: H }, { v: 'Típus', t: 's', s: H }]].concat(LEAVE_TYPES.filter(t => t.tipus !== 'Home office').map(t => [
+    { v: t.code, t: 's', s: { ...C, font: { bold: true, color: { rgb: hex(t.fg) } }, fill: { fgColor: { rgb: hex(t.bg) } } } }, { v: t.tipus, t: 's', s: { border } }]));
+  leg.push([{ v: 'dőlt, lila pontozott keret', t: 's', s: { font: { italic: true }, border } }, { v: 'Bérszámfejtés által rögzítve (a cella megjegyzésében a részletek)', t: 's', s: { border } }]);
+  const ws2 = XLSX.utils.aoa_to_sheet(leg); ws2['!cols'] = [{ wch: 26 }, { wch: 60 }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Jelmagyarázat');
+  XLSX.writeFile(wb, `Berszamfejtes_${mi.y}-${String(mi.m).padStart(2, '0')}.xlsx`);
 }
 
 /* ---------- Adminisztráció ---------- */

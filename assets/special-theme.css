@@ -114,3 +114,18 @@ main h4.fw-bold, main h5.fw-bold, main h6.fw-bold, .container-xxl > section h5 {
 @media (max-width: 767.98px) {
   body main.container-xxl { padding-bottom: calc(110px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* Bérszámfejtés: világos fejléc (nem fekete) */
+#payTable thead th { background: #f8fafc !important; color: #0b0b0b !important; border-bottom: 2px solid #cbd5e1 !important; }
+#payTable thead .col-name { background: #f8fafc !important; color: #0b0b0b !important; }
+#payTable thead th.off { background: #64748b !important; color: #fff !important; }
+#payTable thead th.today { background: var(--se-red) !important; color: #fff !important; }
+#payTable td.day[onclick]:hover { box-shadow: inset 0 0 0 2px var(--se-teal); }
+
+/* Bérszámfejtés által rögzített távollét: lila pontozott keret + csíkozás */
+.lv-badge.bsz, .mycal-badge.bsz {
+  outline: 2px dotted #7c3aed; outline-offset: 1px;
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.38) 0 3px, transparent 3px 7px) !important;
+}
+.bsz-tag { background: #f3e8ff; color: #6d28d9; border: 1px dotted #7c3aed; font-size: .6rem; }
+.modal-title { color: #0b0b0b !important; font-weight: 900; text-transform: uppercase; font-size: 1.05rem; }
