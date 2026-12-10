@@ -10,7 +10,7 @@ const SP_CONFIG = {
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJrZXFqaGFkeGNzY3Bnanhoeml0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDkwMjEsImV4cCI6MjExMjM4NTAyMX0.SkLlxiTmIY3XMdfpPWPOlSO1C9B7ebs9lLw6AvWDn24',
   // Az értesítő e-maileket küldő Apps Script webalkalmazás címe (adminisztracio@specialevent.hu fiókban).
   // Üresen hagyva az értesítők nem mennek ki, minden más működik.
-  EMAIL_RELAY_URL: '',
+  EMAIL_RELAY_URL: 'https://script.google.com/macros/s/AKfycbxhxXwQ9fqLrNSXPLwT2oSpMV1OWNNmCZUBgLbEXzkERDMj4N4wo5JgVVk6hNBrmLXBPA/exec',
   APP_NAME: 'Special Portál',
   COMPANY_DOMAIN: 'specialevent.hu',
 };
