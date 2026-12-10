@@ -162,3 +162,24 @@ function req_(base, key, method, path, body, prefer) {
   const r = UrlFetchApp.fetch(base + path, opt);
   if (r.getResponseCode() >= 300) throw new Error('Írási hiba (' + r.getResponseCode() + '): ' + path.split('?')[0] + ' – ' + r.getContentText().slice(0, 300));
 }
+
+/** Hibakereséshez: kiírja, kit keres a szinkron, és mit talál róla a Spice-ban. */
+function diagnosztika() {
+  const props = PropertiesService.getScriptProperties();
+  const spiceUrl = String(props.getProperty('SPICE_URL') || '').replace(/\/+$/, '');
+  const spiceKey = props.getProperty('SPICE_SERVICE_KEY');
+  const specialKey = props.getProperty('SPECIAL_SERVICE_KEY');
+  const emberek = get_(SPECIAL_URL, specialKey, '/rest/v1/profiles?select=email,nev,spice_email&tavollet_forras=eq.spice');
+  emberek.forEach(p => {
+    const keresett = norm_(p.spice_email || p.email);
+    Logger.log('— ' + p.nev + ' | Special: ' + p.email + ' | Spice-ban keresett cím: ' + keresett);
+    const nev = String(p.nev || '').split(' ')[0];
+    const prof = get_(spiceUrl, spiceKey, '/rest/v1/profiles?select=email,nev,eves_keret,tavalyi_keret&or=' +
+      encodeURIComponent('(email.ilike.*' + keresett.split('@')[0] + '*,nev.ilike.*' + nev + '*)'));
+    Logger.log('   Spice profilok (hasonló cím vagy név): ' + JSON.stringify(prof));
+    const lr = get_(spiceUrl, spiceKey, '/rest/v1/leave_requests?select=id&user_email=eq.' + encodeURIComponent(keresett));
+    Logger.log('   Spice távollétek user_email = keresett cím: ' + lr.length + ' db');
+  });
+  const minta = get_(spiceUrl, spiceKey, '/rest/v1/leave_requests?select=*&limit=1');
+  Logger.log('Spice leave_requests oszlopai: ' + (minta[0] ? Object.keys(minta[0]).join(', ') : '(üres)'));
+}
