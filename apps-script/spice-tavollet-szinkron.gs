@@ -101,6 +101,8 @@ function szinkron_() {
       kezdo_datum: tol,
       veg_datum: ig < tol ? tol : ig,
       oraszam: Number(r.oraszam) || null,
+      // fél nap: egynapos szabadság legfeljebb 4 órával
+      fel_nap: tol === (ig < tol ? tol : ig) && (tipus === 'Szabadság' || tipus === 'Tavalyi szabadság') && Number(r.oraszam) > 0 && Number(r.oraszam) <= 4,
       status: status,
       approved_at: status === 'approved' ? (r.approved_at || r.updated_at || r.created_at || null) : null,
     });

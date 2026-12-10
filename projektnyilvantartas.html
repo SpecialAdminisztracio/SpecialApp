@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101400" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101400" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101400" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101500" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101500" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101500" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -254,7 +254,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101400"></script>
+<script src="assets/app.js?v=202612101500"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -383,12 +383,17 @@ function canLog(d) {
 }
 /* Távollét a napon (órában: egész napos távollét = napi munkaidő; HO = 0) */
 function leaveOn(d, leaves = PN.myLeaves) {
-  return leaves.find(l => l.status === 'approved' && l.tipus !== 'Home office' && d >= l.kezdo_datum && d <= l.veg_datum);
+  const hits = leaves.filter(l => l.status === 'approved' && l.tipus !== 'Home office' && d >= l.kezdo_datum && d <= l.veg_datum);
+  if (!hits.length) return null;
+  const full = hits.find(l => !l.fel_nap);
+  if (full) return full;
+  return hits.length >= 2 ? hits[0] : { ...hits[0], _half: true };   // egy fél nap: a napi óraszám fele kell
 }
 function dayState(total, d, limit, leave) {
   if (!isWorkday(d)) return total > 0 ? 'ok' : '';
   if (SP.settings.indulas_datum && d < SP.settings.indulas_datum) return total > 0 ? 'ok' : '';   // a rendszer indulása előtt nincs hiányzó nap
-  if (leave) return 'leave';
+  if (leave && !leave._half) return 'leave';
+  if (leave && leave._half) limit = limit / 2;
   if (d > todayYmd()) return '';
   if (total <= 0) return 'miss';
   if (total < limit * LOW_RATIO) return 'low';
@@ -530,6 +535,7 @@ function renderDay(d) {
   else if (!c.ok) status = `<div class="sp-note err"><span class="dot"></span><span>Ez a nap már lezárult (ma és az előző ${esc(SP.settings.rogzitesi_ablak_nap || '2')} munkanap rögzíthető).</span>
       <button class="btn btn-sm btn-outline-danger act" onclick="requestOpen('${d}')"><i class="bi bi-unlock me-1"></i>Nyitási kérelem</button></div>`;
   else if (c.why === 'opened') status = `<div class="sp-note ok"><span class="dot"></span>A nap nyitva: ${huDateTime(openRequestFor(d).expires_at)}-ig rögzíthetsz.</div>`;
+  else if (lv && lv._half) status = `<div class="sp-note info"><span class="dot"></span>Fél nap ${esc(lv.tipus.toLowerCase())}: erre a napra ${fmtH(limit / 2)} óra rögzítése elég.</div>`;
   else if (lv) status = `<div class="sp-note info"><span class="dot"></span>Távollét: ${esc(lv.tipus)}. Ha mégis dolgoztál, rögzítheted.</div>`;
   else if (!isWorkday(d)) status = `<div class="sp-note info"><span class="dot"></span>Munkaszüneti nap${SP.holidayNames?.get(d) ? ' (' + esc(SP.holidayNames.get(d)) + ')' : ''}. Hétvégi eseménynél jelöld be a kapcsolót.</div>`;
   else if (SP.settings.indulas_datum && d < SP.settings.indulas_datum) status = `<div class="sp-note info"><span class="dot"></span>A rendszer ${huDate(SP.settings.indulas_datum)} indul; korábbi napra nem kötelező rögzíteni.</div>`;
