@@ -91,3 +91,62 @@ body {
 .mycal-badge { border-radius: 6px; font-size: .66rem; font-weight: 800; text-align: center; padding: 1px 2px; white-space: nowrap; overflow: hidden; }
 .mycal-badge.pending { outline: 2px dashed #f59e0b; outline-offset: -2px; }
 @media (max-width: 575.98px) { .mycal-day { min-height: 54px; } .mycal-badge { font-size: .6rem; } }
+
+/* =====================================================================
+   LETISZTULT MEGJELENÉS (2026-12-10) – felülírja a fentieket
+   ===================================================================== */
+body { background: #f7f8fa; color: #111827; font-size: .95rem; }
+.sp-topbar { border-bottom: 1px solid #e8eaee; box-shadow: none; }
+.sp-topbar .container-xxl { min-height: 58px; }
+.sp-topbar .sp-logo { height: 24px; }
+.sp-topbar .sp-apptitle { font-weight: 600; color: #9ca3af; font-size: .9rem; padding-left: .9rem; border-left: 1px solid #e5e7eb; }
+.sp-topbar .nav-link { color: #6b7280; font-weight: 500; border-radius: 0; padding: 1.15rem .15rem; margin: 0 .6rem; background: transparent !important; }
+.sp-topbar .nav-link:hover { color: #111827; }
+.sp-topbar .nav-link.active { color: #111827; box-shadow: inset 0 -2px 0 var(--se-teal); }
+.sp-topbar .nav-link i { display: none; }
+.sp-avatar { width: 32px; height: 32px; border-radius: 50%; font-size: .8rem; background: #111827; }
+.sp-card { border: 1px solid #eceef1; border-radius: 14px; box-shadow: none; }
+.sp-card .card-header { border-bottom: 0; font-weight: 600; font-size: .95rem; padding-top: 1rem !important; }
+.sp-card .card-header i { display: none; }
+.sp-stat { border: 1px solid #eceef1; border-left-width: 1px !important; border-radius: 14px; padding: 1rem 1.1rem; }
+.sp-stat .l { font-weight: 500; color: #6b7280; }
+.sp-stat .v { font-weight: 700; font-size: 1.5rem; margin-top: .2rem; }
+.table-sp th { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: .75rem; color: #9ca3af; border-bottom-color: #f0f1f3; }
+.table-sp td { border-color: #f3f4f6; }
+.form-label { color: #374151; }
+.form-control, .form-select { border-color: #e5e7eb; border-radius: 10px; }
+.btn { border-radius: 10px; }
+.badge { font-weight: 500; }
+h5.fw-bold { font-weight: 600 !important; }
+
+/* Halk állapotsor a nagy színes dobozok helyett */
+.sp-note { font-size: .85rem; color: #6b7280; display: flex; align-items: center; gap: .45rem; }
+.sp-note .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.sp-note.ok .dot { background: #16a34a; } .sp-note.warn .dot { background: #f59e0b; }
+.sp-note.err .dot { background: var(--se-red); } .sp-note.info .dot { background: #94a3b8; }
+.sp-note .act { margin-left: auto; }
+
+/* Napi sáv: keret nélkül, pöttyel */
+.day-strip { gap: 2px !important; }
+.day-pill { border: 0 !important; background: transparent !important; min-width: 58px !important; border-radius: 10px !important; padding: 6px 2px !important; color: #6b7280; }
+.day-pill .h { font-weight: 600 !important; color: #111827; font-size: .95rem !important; }
+.day-pill::after { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; margin: 4px auto 0; background: transparent; }
+.day-pill.ok::after { background: #16a34a; } .day-pill.low::after { background: #f59e0b; }
+.day-pill.miss::after { background: var(--se-red); } .day-pill.leave::after { background: #94a3b8; }
+.day-pill.sel { outline: 0 !important; background: #eef9fa !important; color: var(--se-teal-dark); }
+.day-pill.locked { opacity: .45 !important; }
+.day-pill:hover { background: #f3f4f6 !important; }
+
+/* Kedvenc-gombok: lapos címkék */
+.fav-chip { border: 1px solid #e5e7eb !important; background: #fff !important; font-weight: 500; padding: 3px 10px !important; }
+.fav-chip.global { border-color: #e5e7eb !important; }
+.fav-chip:hover { border-color: var(--se-teal) !important; background: #eef9fa !important; }
+.fav-chip .x { display: none; } .fav-chip:hover .x { display: inline; }
+
+/* Kis kapcsolók */
+.sp-mini-switch .form-check-label { font-size: .8rem; color: #6b7280; }
+.sp-stat.teal, .sp-stat.red, .sp-stat.dark { border-left-color: #eceef1 !important; }
+.mycal-head div { background: transparent !important; color: #9ca3af !important; font-weight: 500 !important; }
+.mycal-day { border-color: #f0f1f3 !important; border-radius: 10px; }
+.mycal-day.off { background: #fafafa !important; }
+.mycal-day.today { border: 1.5px solid var(--se-teal) !important; }
