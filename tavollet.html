@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101225" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101225" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101225" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101230" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101230" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101230" rel="stylesheet">
 </head>
 <body>
 
@@ -224,7 +224,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101225"></script>
+<script src="assets/app.js?v=202612101230"></script>
 <script>
 /* =====================================================================
    Távollétkezelő – Special Portál
@@ -525,7 +525,7 @@ async function submitRequest() {
       const period = `${huDate(from)}${to !== from ? ' – ' + huDate(to) : ''}`;
       spSendEmail(data.approver_email, `Új távollét-kérelem: ${SP.me.nev} (${tipus})`,
         `${SP.me.nev} ${tipus} kérelmet küldött: ${period} (${days} munkanap).`,
-        spMailHtml('Új kérelem vár az elbírálásodra', [`<strong>${esc(SP.me.nev)}</strong> kérelmet küldött.`, `${esc(tipus)}: <strong>${period}</strong> (${days} munkanap)${data.kereten_feluli ? ' – kereten felüli HO' : ''}`, note ? `Megjegyzés: <em>${esc(note)}</em>` : '']));
+        spMailHtml('Új kérelem vár az elbírálásodra', [`<strong>${esc(SP.me.nev)}</strong> kérelmet küldött.`, `${esc(tipus)}: <strong>${period}</strong> (${days} munkanap)${data.kereten_feluli ? ' – kereten felüli HO' : ''}`, note ? `Megjegyzés: <em>${esc(note)}</em>` : ''], undefined, 'tavollet.html#approve'));
     }
     document.getElementById('reqNote').value = '';
     document.getElementById('reqFrom').value = todayYmd();
@@ -674,13 +674,13 @@ async function decide(id, status) {
     if (status === 'approved') {
       spToast(`Jóváhagyva: ${esc(r.nev)}`);
       spSendEmail(r.user_email, `Kérelem jóváhagyva: ${r.tipus} (${period})`, `${r.tipus} kérelmedet (${period}) ${SP.me.nev} jóváhagyta.`,
-        spMailHtml('Kérelmed jóváhagyva', [`${esc(r.tipus)}: <strong>${period}</strong>`, `Jóváhagyta: ${esc(SP.me.nev)}`], '#16a34a'));
+        spMailHtml('Kérelmed jóváhagyva', [`${esc(r.tipus)}: <strong>${period}</strong>`, `Jóváhagyta: ${esc(SP.me.nev)}`], '#00A7B9', 'tavollet.html#home'));
       if (r.helyettes_email) spSendEmail(r.helyettes_email, `Helyettesítés: ${r.nev} (${period})`, `${r.nev} távollétének idejére (${period}) te vagy a helyettese.`,
-        spMailHtml('Helyettesítés', [`<strong>${esc(r.nev)}</strong> távol lesz: <strong>${period}</strong>.`, 'Erre az időre te bírálod el a hozzá érkező kérelmeket.']));
+        spMailHtml('Helyettesítés', [`<strong>${esc(r.nev)}</strong> távol lesz: <strong>${period}</strong>.`, 'Erre az időre te bírálod el a hozzá érkező kérelmeket.'], undefined, 'tavollet.html#approve'));
     } else {
       spToast(status === 'rejected' ? 'Kérelem elutasítva.' : 'Távollét visszavonva.', 'secondary');
       spSendEmail(r.user_email, `Kérelem ${status === 'rejected' ? 'elutasítva' : 'visszavonva'}: ${r.tipus} (${period})`, `${r.tipus} (${period}) – ${reason}`,
-        spMailHtml(status === 'rejected' ? 'Kérelmed elutasítva' : 'Jóváhagyott távolléted visszavonva', [`${esc(r.tipus)}: <strong>${period}</strong>`, reason ? `Indoklás: <em>${esc(reason)}</em>` : '', `Döntött: ${esc(SP.me.nev)}`], '#E73332'));
+        spMailHtml(status === 'rejected' ? 'Kérelmed elutasítva' : 'Jóváhagyott távolléted visszavonva', [`${esc(r.tipus)}: <strong>${period}</strong>`, reason ? `Indoklás: <em>${esc(reason)}</em>` : '', `Döntött: ${esc(SP.me.nev)}`], '#E73332', 'tavollet.html#home'));
     }
     await refreshAll();
   } catch (e) { spError(e, 'A döntés nem ment el'); }

@@ -177,13 +177,37 @@ async function spSendEmail(to, subject, text, html) {
     return res.ok;
   } catch (e) { console.warn('[E-mail] nem ment ki:', e); return false; }
 }
-function spMailHtml(title, lines, color = '#00A7B9') {
-  return `<div style="font-family:Arial,sans-serif;max-width:520px;padding:20px;border:1px solid #e2e8f0;border-radius:10px">
-    <img src="https://specialadminisztracio.github.io/SpecialApp/assets/logo-email-white.png" alt="Special Event" style="width:180px;margin-bottom:12px">
-    <h3 style="color:${color};margin:0 0 10px;font-size:16px">${esc(title)}</h3>
-    ${lines.map(l => `<p style="font-size:14px;color:#333;margin:6px 0">${l}</p>`).join('')}
-    <p style="font-size:12px;color:#888;margin-top:16px">${esc(SP_CONFIG.APP_NAME)} · <a href="https://specialadminisztracio.github.io/SpecialApp/">megnyitás</a></p>
-  </div>`;
+function spMailHtml(title, lines, color = '#00A7B9', link = '') {
+  const BASE = 'https://specialadminisztracio.github.io/SpecialApp/';
+  const page = (location.pathname.split('/').pop() || 'index.html');
+  const app = page.startsWith('projekt') ? 'Projektnyilvántartás' : page.startsWith('tavollet') ? 'Távollétkezelő' : 'Special Portál';
+  const url = BASE + (link || page);
+  const body = lines.filter(Boolean).map(l => `<p style="margin:0 0 8px;font-size:15px;line-height:1.5;color:#111">${l}</p>`).join('');
+  const F = "font-family:Arial,Helvetica,sans-serif";
+  return `<div style="background:#f3f3f1;padding:24px 12px;${F}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;border-collapse:collapse">
+  <tr><td style="background:#0b0b0b;padding:22px 28px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><img src="${BASE}assets/logo-white-480.png" alt="Special Event" width="150" style="display:block;width:150px;height:auto;border:0"></td>
+      <td align="right" style="${F};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#8a8a8a">${esc(app)}</td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:0;line-height:0;font-size:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td width="50%" style="background:#00A7B9;height:6px;line-height:6px;font-size:0">&nbsp;</td>
+    <td width="50%" style="background:#E73332;height:6px;line-height:6px;font-size:0">&nbsp;</td></tr></table></td></tr>
+  <tr><td style="background:#ffffff;padding:30px 28px 10px">
+    <div style="${F};font-size:24px;line-height:1.15;font-weight:900;text-transform:uppercase;color:#0b0b0b;margin:0">${esc(title)}</div>
+    <div style="width:36px;height:5px;background:${color};margin:12px 0 22px;font-size:0;line-height:0">&nbsp;</div>
+    <div style="border-left:5px solid ${color};background:#f6f6f4;padding:16px 18px;${F}">${body}</div>
+  </td></tr>
+  <tr><td style="background:#ffffff;padding:22px 28px 30px">
+    <a href="${url}" style="display:inline-block;background:#0b0b0b;color:#ffffff;text-decoration:none;${F};font-size:13px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;padding:14px 26px">Megnyitás a portálon &rarr;</a>
+  </td></tr>
+  <tr><td style="padding:16px 28px;${F};font-size:12px;line-height:1.5;color:#8a8a8a">
+    Ezt a levelet a Special Portál küldte automatikusan.<br>
+    <strong style="color:#0b0b0b">Briefen &amp; büdzsén belül vagyunk.</strong>
+  </td></tr>
+</table></div>`;
 }
 
 /* ---------- UI segédek ---------- */
