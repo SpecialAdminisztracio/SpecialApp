@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101520" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101520" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101520" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101525" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101525" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612101525" rel="stylesheet">
 </head>
 <body>
 
@@ -232,7 +232,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101520"></script>
+<script src="assets/app.js?v=202612101525"></script>
 <script>
 /* =====================================================================
    Távollétkezelő – Special Portál
@@ -671,7 +671,7 @@ function dayCells(p, mi, map, payroll = false) {
       + (x.half ? ' · fél nap' : (x.other ? ' · két fél nap' : '')) + (x.paired ? ' · ' + halfPairText(x.l) : '') : '';
     const badge = x ? `<span class="lv-badge ${x.pending ? 'pending' : ''} ${bsz ? 'bsz' : ''} ${showSpice ? 'spice' : ''} ${x.half || x.paired ? 'half' : ''}" style="background:${x.t.bg};color:${x.t.fg}" title="${esc(title)}">${x.t.code}${x.half ? '½' : ''}</span>` : '';
     const click = editable && !off ? ` onclick="payCellClick(event,'${esc(p.email)}','${d}')" style="cursor:pointer"` : '';
-    return `<td class="day ${off ? 'off' : ''}"${click}>${badge}</td>`;
+    return `<td class="day ${off ? 'off' : ''} ${d === todayYmd() ? 'today' : ''}"${click}>${badge}</td>`;
   }).join('');
 }
 function selRow(tr) { const was = tr.classList.contains('sel'); tr.parentElement.querySelectorAll('tr').forEach(r => r.classList.remove('sel')); if (!was) tr.classList.add('sel'); }

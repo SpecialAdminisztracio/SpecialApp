@@ -136,3 +136,7 @@ main h4.fw-bold, main h5.fw-bold, main h6.fw-bold, .container-xxl > section h5 {
 
 /* Fél nap: átlósan félig kitöltött jelölés */
 .lv-badge.half { background-image: linear-gradient(135deg, transparent 0 50%, rgba(255,255,255,.55) 50% 100%) !important; }
+
+/* Mai nap oszlopa halvány pirossal */
+.sp-matrix td.day.today { background: #fdecec !important; box-shadow: inset 1px 0 0 #f5b5b4, inset -1px 0 0 #f5b5b4; }
+.sp-matrix tr.sel td.day.today { background: #f9d6d6 !important; }
