@@ -15,6 +15,7 @@ A Special Event Budapest Kft. belső portálja: Távollétkezelő és Projektnyi
 | `projektnyilvantartas.html` | Projektnyilvántartás: órák rögzítése munkaszámra, havi áttekintés, csapat órái, nyitási kérelmek, havi lezárás, munkaszámok, tevékenységek |
 | `assets/app.js` | Közös kód: Supabase-kapcsolat, belépés, dátum- és munkanap-segédek, e-mail |
 | `assets/portal.css`, `assets/arculat.css` | Megjelenés, Special Event színek |
+| `apps-script/munkaszam-szinkron.gs` | Maconomy-munkaszámlista (Google Sheet) → Supabase, 5 percenként |
 | `apps-script/email-relay.gs` | Az értesítő e-maileket küldő Apps Script (az adminisztracio@ fiókban fut) |
 | `manifest.json`, `sw.js` | Telepíthető app (PWA) |
 

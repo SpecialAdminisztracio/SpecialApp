@@ -14,8 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101009" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101009" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612101031" rel="stylesheet">
+  <link href="assets/portal.css?v=202612101031" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -213,9 +213,9 @@
         <button class="btn btn-outline-primary btn-sm" onclick="editJob(null)"><i class="bi bi-plus-lg me-1"></i>Új munkaszám</button>
       </div>
       <div class="sp-card"><div class="table-responsive" style="max-height:60vh"><table class="table table-sp table-hover align-middle mb-0">
-        <thead><tr><th>Kód</th><th>Megnevezés</th><th>Ügyfél</th><th>Aktív</th><th>Kedvenc mindenkinek</th><th></th></tr></thead>
+        <thead><tr><th>Kód</th><th>Megnevezés</th><th>Ügyfél</th><th>PM</th><th>Aktív</th><th>Kedvenc mindenkinek</th><th></th></tr></thead>
         <tbody id="jobBody"></tbody></table></div></div>
-      <div class="small text-muted mt-2"><strong>Belső tétel</strong>: munkaszám nélküli tevékenység (pl. Adminisztráció, Egyéb, Csapatépítés) – a munkatársak a nevét látják, kódja automatikus (B01, B02…). A munkaszámok a Maconomy-szinkronnal frissülnek; kézzel csak kivételesen kell felvenni. A „Kedvenc mindenkinek” kapcsolóval bármelyik a rögzítés gyorsgombjai közé kerül.</div>
+      <div class="small text-muted mt-2"><strong>Belső tétel</strong>: munkaszám nélküli tevékenység (pl. Adminisztráció, Egyéb, Csapatépítés) – a munkatársak a nevét látják, kódja automatikus (B01, B02…). A munkaszámok 5 percenként frissülnek a Maconomy-listából (új munkaszám, név, ügyfél, lezárás); a lezárt munkaszámra nem lehet rögzíteni. Kézzel csak kivételesen kell felvenni – a szinkron a következő futáskor felülírja az adatait. A „Kedvenc mindenkinek” kapcsolóval bármelyik a rögzítés gyorsgombjai közé kerül.</div>
     </div>
 
     <div id="adm-cats" class="hidden">
@@ -235,7 +235,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101009"></script>
+<script src="assets/app.js?v=202612101031"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -775,11 +775,11 @@ function renderJobs() {
     .sort((a, b) => (b.belso ? 1 : 0) - (a.belso ? 1 : 0));
   document.getElementById('jobCount').textContent = `${list.length} tétel`;
   document.getElementById('jobBody').innerHTML = list.slice(0, 300).map(p => `<tr>
-    <td class="fw-bold">${esc(p.munkaszam)}${p.belso ? ' <span class="badge text-bg-light border" style="font-size:.6rem">belső</span>' : ''}</td><td>${esc(p.megnevezes || '')}</td><td class="small">${esc(p.ugyfel || '')}</td>
+    <td class="fw-bold">${esc(p.munkaszam)}${p.belso ? ' <span class="badge text-bg-light border" style="font-size:.6rem">belső</span>' : ''}</td><td>${esc(p.megnevezes || '')}</td><td class="small">${esc(p.ugyfel || '')}</td><td class="small text-muted">${esc(p.projekt_manager || '')}</td>
     <td>${p.aktiv !== false ? '<span class="badge text-bg-success">aktív</span>' : '<span class="badge text-bg-secondary">lezárt</span>'}</td>
     <td><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" ${PN.gfavs.includes(p.munkaszam) ? 'checked' : ''} onchange="toggleGlobalFav('${esc(p.munkaszam)}', this.checked)"></div></td>
     <td class="text-end"><button class="btn btn-sm btn-outline-secondary py-0" onclick="editJob('${esc(p.munkaszam)}')"><i class="bi bi-pencil"></i></button></td></tr>`).join('')
-    || '<tr><td colspan="6" class="text-center text-muted py-4">Még nincs munkaszám. A Maconomy-szinkron tölti fel, vagy vegyél fel egyet kézzel.</td></tr>';
+    || '<tr><td colspan="7" class="text-center text-muted py-4">Még nincs munkaszám. A Maconomy-szinkron tölti fel, vagy vegyél fel egyet kézzel.</td></tr>';
 }
 function nextInternalCode() {
   const n = PN.projects.filter(p => p.belso).map(p => parseInt(p.munkaszam.slice(1), 10)).filter(x => !isNaN(x));
@@ -810,7 +810,7 @@ async function saveJob(ms, internal = false) {
       q = sb.from('projects').insert({ munkaszam: newCode, belso: true, ...row });
     } else {
       const nm = document.getElementById('jMs').value.trim();
-      if (!/^1\d{5,6}$/.test(nm)) return spToast('A munkaszám formátuma: 1 + év (2 jegy) + sorszám, pl. 127001.', 'danger');
+      if (!/^1\d{5,6}(-\d{1,3})?$/.test(nm)) return spToast('A munkaszám formátuma: 1 + év (2 jegy) + sorszám, al-munkaszámnál kötőjellel, pl. 127001 vagy 127001-2.', 'danger');
       q = sb.from('projects').insert({ munkaszam: nm, ...row });
     }
     const { error } = await q; if (error) throw error;
