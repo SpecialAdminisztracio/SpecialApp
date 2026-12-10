@@ -295,9 +295,11 @@ async function spViewAs(email) {
   window.location.href = window.location.pathname.split('/').pop().startsWith('projekt') ? 'projektnyilvantartas.html' : 'tavollet.html';
 }
 async function spExitViewAs() {
-  try { await spRawSb().from('admin_nezet_naplo').insert({ cel_email: SP.me.email, cel_nev: SP.me.nev, esemeny: 'kilepes' }); } catch (e) { }
+  const btn = document.querySelector('#spViewAsBar button'); if (btn) btn.disabled = true;
   try { sessionStorage.removeItem(SP_VIEW_KEY); } catch (e) { }
-  window.location.href = 'tavollet.html#admin';
+  try { await spRawSb().from('admin_nezet_naplo').insert({ cel_email: SP.me.email, cel_nev: SP.me.nev, esemeny: 'kilepes' }); } catch (e) { }
+  // Teljes újratöltés kell (ha már a tavollet.html-en vagyunk, a puszta # váltás nem töltene újra)
+  window.location.replace('tavollet.html?v=' + Date.now() + '#admin');
 }
 let SP_RAW_FROM = null, SP_RAW_RPC = null;
 function spRawSb() { return SP_RAW_FROM ? { from: SP_RAW_FROM, rpc: SP_RAW_RPC } : sb; }
