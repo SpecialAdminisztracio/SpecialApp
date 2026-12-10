@@ -140,3 +140,20 @@ main h4.fw-bold, main h5.fw-bold, main h6.fw-bold, .container-xxl > section h5 {
 /* Mai nap oszlopa halvány pirossal */
 .sp-matrix td.day.today { background: #fdecec !important; box-shadow: inset 1px 0 0 #f5b5b4, inset -1px 0 0 #f5b5b4; }
 .sp-matrix tr.sel td.day.today { background: #f9d6d6 !important; }
+
+/* Bérszámfejtés: a teljes hónap mindig kifér, vízszintes görgetés nélkül */
+body.pay-wide main.container-xxl { max-width: none; padding-left: 14px; padding-right: 14px; }
+.pay-fit { overflow-x: hidden !important; }
+.pay-fit #payTable { table-layout: fixed; width: 100% !important; min-width: 0 !important; }
+.pay-fit #payTable .col-name { width: 150px; min-width: 0; max-width: none; }
+.pay-fit #payTable th.sum, .pay-fit #payTable td.sum { width: 38px; padding: 2px 0; font-size: .68rem; }
+.pay-fit #payTable th.day, .pay-fit #payTable td.day { width: auto; min-width: 0; padding: 2px 0; overflow: hidden; }
+.pay-fit #payTable th.day { font-size: .62rem; }
+.pay-fit #payTable .lv-badge { min-width: 0; width: calc(100% - 4px); max-width: 26px; padding: 0; font-size: .6rem; height: 18px; line-height: 18px; }
+.pay-fit #payTable th .lv-badge { width: auto; max-width: none; padding: 0 3px; }
+@media (max-width: 1100px) {
+  .pay-fit #payTable .col-name { width: 110px; font-size: .65rem; }
+  .pay-fit #payTable th.sum, .pay-fit #payTable td.sum { width: 30px; font-size: .6rem; }
+  .pay-fit #payTable .lv-badge { font-size: .5rem; }
+}
+.pay-fit #payTable thead th.sum { white-space: normal; line-height: 1.1; }
