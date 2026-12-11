@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612111410" rel="stylesheet">
-  <link href="assets/portal.css?v=202612111410" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612111410" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612111500" rel="stylesheet">
+  <link href="assets/portal.css?v=202612111500" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612111500" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -193,15 +193,27 @@
 
     <div id="adm-requests">
       <div class="sp-card mb-3"><div class="table-responsive"><table class="table table-sp align-middle mb-0">
-        <thead><tr><th>Munkatárs</th><th>Nap</th><th>Indoklás</th><th>Állapot</th><th class="text-center">Havi nyitás</th><th class="text-end">Megnyitás</th></tr></thead>
+        <thead><tr><th>Munkatárs</th><th>Nap</th><th>Beküldve</th><th>Indoklás</th><th>Állapot</th><th class="text-center">Havi nyitás</th><th class="text-end">Megnyitás</th></tr></thead>
         <tbody id="admReqBody"></tbody></table></div></div>
       <div class="d-flex align-items-center gap-2 mb-2">
         <h6 class="fw-bold mb-0">Havi nyitás-összesítő</h6>
         <input type="month" class="form-control form-control-sm" style="width:150px" id="sumMonth" onchange="renderOpenSummary()">
       </div>
-      <div class="sp-card" style="max-width:640px"><table class="table table-sp mb-0">
+      <div class="sp-card mb-3" style="max-width:640px"><table class="table table-sp mb-0">
         <thead><tr><th>Munkatárs</th><th class="text-center">Nyitás</th><th class="text-center">Büntetéses</th><th class="text-center">Büntetlen</th></tr></thead>
         <tbody id="sumBody"></tbody></table></div>
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+        <h6 class="fw-bold mb-0">Nyitási kérelmek a hónapban</h6>
+        <span class="small text-muted">(a fenti hónap, minden állapot)</span>
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <span class="small text-muted">Excel hónap:</span>
+          <input type="month" class="form-control form-control-sm" style="width:150px" id="nyExportMonth">
+          <button class="btn btn-sm btn-primary" onclick="exportRequestsXlsx()"><i class="bi bi-file-earmark-excel me-1"></i>Excel letöltése</button>
+        </div>
+      </div>
+      <div class="sp-card"><div class="table-responsive"><table class="table table-sp align-middle mb-0">
+        <thead><tr><th>Munkatárs</th><th>Nap</th><th>Beküldve</th><th>Felettes</th><th>Döntés</th><th>Indoklások</th></tr></thead>
+        <tbody id="nyListBody"></tbody></table></div></div>
     </div>
 
     <div id="adm-lock" class="hidden">
@@ -254,14 +266,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612111410"></script>
+<script src="assets/app.js?v=202612111500"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
    A rögzítési ablakot, a lezárást, a nyitási láncot az adatbázis tartatja be.
    ===================================================================== */
 // A nyitás besorolása (nyitas_tipus) szándékosan nem olvasható – csak ezek az oszlopok.
-const REQ_COLS = 'id,profile_id,user_email,nev,pozicio,datum,munkaszam,oraszam,indoklas,status,approver_email,final_approver_email,approver_comment,expires_at,created_at,updated_at,approved_at,rejected_at';
+let REQ_COLS = 'id,profile_id,user_email,nev,pozicio,datum,munkaszam,oraszam,indoklas,status,approver_email,final_approver_email,approver_comment,expires_at,created_at,updated_at,approved_at,rejected_at';
 const PN = { projects: [], projMap: new Map(), cats: [], favs: [], gfavs: [], locked: new Set(),
              myLogs: [], myLeaves: [], myReqs: [], picked: null, editId: null, view: 'log' };
 const LOW_RATIO = 0.75;   // a napi munkaidő 75%-a alatt figyelmeztet (8 órásnál 6 óra)
@@ -291,6 +303,12 @@ const VIEWS = [
 })();
 
 async function loadBase() {
+  // A 17-es SQL új mezői (felettesi és admin indoklás, továbbítás) – ha még nincsenek, a régi mezőkkel megy tovább
+  if (PN.reqExt === undefined) {
+    const { error } = await sb.from('requests').select('admin_megjegyzes').limit(1);
+    PN.reqExt = !error;
+    if (PN.reqExt) REQ_COLS += ',tovabbitotta,tovabbitva,manager_megjegyzes,admin_megjegyzes';
+  }
   const [projs, cats, favs, gfavs, locks] = await Promise.all([
     spFetchAll(() => sb.from('projects').select('*').order('munkaszam', { ascending: false })),
     sb.from('work_categories').select('*').order('sorrend').order('nev'),
@@ -405,7 +423,7 @@ function setupUi() {
   const t = todayYmd();
   document.getElementById('logDate').value = t;
   document.getElementById('logDate').addEventListener('change', () => renderLog());
-  ['myMonth', 'teamMonth', 'sumMonth'].forEach(id => document.getElementById(id).value = t.slice(0, 7));
+  ['myMonth', 'teamMonth', 'sumMonth', 'nyExportMonth'].forEach(id => document.getElementById(id).value = t.slice(0, 7));
   document.getElementById('lockMonth').value = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return ymd(d).slice(0, 7); })();
   // Munkaszám-kereső
   const inp = document.getElementById('jobInput');
@@ -714,19 +732,21 @@ function personBreakdown(email) {
 }
 async function leaderDecide(id, status) {
   let comment = '';
-  if (status === 'rejected') {
-    if (!await spConfirm('Elutasítás', '<label class="form-label small fw-semibold">Indoklás</label><textarea class="form-control" id="decReason" rows="2"></textarea>', 'Elutasítás', 'btn-danger')) return;
-    comment = (document.getElementById('decReason')?.value || '').trim();
-  }
+  const rej = status === 'rejected';
+  if (!await spConfirm(rej ? 'Elutasítás' : 'Továbbítás az adminnak',
+    `<label class="form-label small fw-semibold">Indoklás ${rej ? '' : '<span class="text-muted fw-normal">(nem kötelező)</span>'}</label><textarea class="form-control" id="decReason" rows="2" placeholder="${rej ? '' : 'pl. tényleg dolgozott, csak elfelejtette rögzíteni'}"></textarea>`,
+    rej ? 'Elutasítás' : 'Továbbítás', rej ? 'btn-danger' : 'btn-success')) return;
+  comment = (document.getElementById('decReason')?.value || '').trim();
   try {
-    const upd = { status }; if (comment) upd.approver_comment = `${SP.me.nev}: ${comment}`;
+    const upd = { status };
+    if (comment) { if (PN.reqExt) upd.manager_megjegyzes = comment; else upd.approver_comment = `${SP.me.nev}: ${comment}`; }
     const { data, error } = await sb.from('requests').update(upd).eq('id', id).select(REQ_COLS).single();
     if (error) throw error;
     spToast(status === 'pending_admin' ? 'Továbbítva az adminisztrátornak.' : 'Elutasítva.', status === 'pending_admin' ? 'success' : 'secondary');
     if (status === 'rejected') spSendEmail(data.user_email, `Nyitási kérelem elutasítva (${huDate(data.datum)})`, comment,
       spMailHtml('Nyitási kérelmed elutasítva', [`Nap: <strong>${huDate(data.datum)}</strong>`, comment ? `Indoklás: <em>${esc(comment)}</em>` : ''], '#E73332', 'projektnyilvantartas.html#month'));
     else spSendEmail(SP.settings.rendszer_email, `Nyitási kérelem véglegesítésre: ${data.nev} (${huDate(data.datum)})`, data.indoklas,
-      spMailHtml('Nyitási kérelem véglegesítésre vár', [`<strong>${esc(data.nev)}</strong> – ${huDate(data.datum)}`, `Indoklás: <em>${esc(data.indoklas)}</em>`, `Továbbította: ${esc(SP.me.nev)}`], undefined, 'projektnyilvantartas.html#admin'));
+      spMailHtml('Nyitási kérelem véglegesítésre vár', [`<strong>${esc(data.nev)}</strong> – ${huDate(data.datum)}`, `Indoklás: <em>${esc(data.indoklas)}</em>`, `Továbbította: ${esc(SP.me.nev)}`, comment ? `Felettes indoklása: <em>${esc(comment)}</em>` : ''], undefined, 'projektnyilvantartas.html#admin'));
     renderTeam();
   } catch (e) { spError(e, 'A döntés nem ment el'); }
 }
@@ -768,24 +788,34 @@ async function renderAdminRequests() {
     const c = counts[r.datum.slice(0, 7) + '|' + r.user_email];
     const n = c ? c.nyitasok : 0;
     const suggest = n >= limit ? 'büntetéses' : 'büntetlen';
+    const mgrNote = r.manager_megjegyzes || r.approver_comment;
     return `<tr><td class="fw-semibold">${esc(r.nev)}</td><td class="text-nowrap">${huDate(r.datum)}</td>
-      <td class="small">${esc(r.indoklas)}${r.approver_comment ? `<div class="text-muted">${esc(r.approver_comment)}</div>` : ''}</td>
-      <td>${statusBadge(r.status)}${r.status === 'pending_level1' ? `<div class="small text-muted">${esc(nameOf(r.approver_email))}</div>` : ''}</td>
+      <td class="small text-nowrap">${huDateTime(r.created_at)}</td>
+      <td class="small">${esc(r.indoklas)}${mgrNote ? `<div class="text-muted"><i class="bi bi-person-check me-1"></i>${esc(mgrNote)}</div>` : ''}</td>
+      <td>${statusBadge(r.status)}${r.status === 'pending_level1' ? `<div class="small text-muted">${esc(nameOf(r.approver_email))}</div>` : ''}${r.tovabbitotta ? `<div class="small text-muted">továbbította: ${esc(nameOf(r.tovabbitotta))}, ${huDateTime(r.tovabbitva)}</div>` : ''}</td>
       <td class="text-center">${n} <span class="text-muted small">/ ${limit} büntetlen</span></td>
       <td class="text-end text-nowrap">
         <button class="btn btn-sm ${suggest === 'büntetéses' ? 'btn-warning' : 'btn-outline-warning'} py-0" onclick="adminDecide('${r.id}','büntetéses')">Büntetéses</button>
-        <button class="btn btn-sm ${suggest === 'büntetlen' ? 'btn-success' : 'btn-outline-success'} py-0" onclick="adminDecide('${r.id}','büntetlen')">Büntetlen</button></td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nincs véglegesítésre váró kérelem.</td></tr>';
+        <button class="btn btn-sm ${suggest === 'büntetlen' ? 'btn-success' : 'btn-outline-success'} py-0" onclick="adminDecide('${r.id}','büntetlen')">Büntetlen</button>
+        <button class="btn btn-sm btn-outline-danger py-0" onclick="adminDecide('${r.id}','rejected')" title="Elutasítás"><i class="bi bi-x-lg"></i></button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">Nincs véglegesítésre váró kérelem.</td></tr>';
   renderOpenSummary();
 }
 async function adminDecide(id, kind) {
+  const rej = kind === 'rejected';
+  if (!await spConfirm(rej ? 'Nyitás elutasítása' : `Megnyitás (${kind})`,
+    `<label class="form-label small fw-semibold">Admin indoklás ${rej ? '' : '<span class="text-muted fw-normal">(nem kötelező)</span>'}</label><textarea class="form-control" id="admReason" rows="2"></textarea>
+     <div class="small text-muted mt-1">Az Excel-exportban és a havi listában jelenik meg${rej ? ', és a munkatárs is megkapja e-mailben' : ''}.</div>`,
+    rej ? 'Elutasítás' : 'Megnyitás', rej ? 'btn-danger' : (kind === 'büntetéses' ? 'btn-warning' : 'btn-success'))) return;
+  const comment = (document.getElementById('admReason')?.value || '').trim();
   try {
-    const upd = kind === 'rejected' ? { status: 'rejected' } : { status: 'approved', nyitas_tipus: kind };
+    const upd = rej ? { status: 'rejected' } : { status: 'approved', nyitas_tipus: kind };
+    if (comment && PN.reqExt) upd.admin_megjegyzes = comment;
     const { data, error } = await sb.from('requests').update(upd).eq('id', id).select(REQ_COLS).single();
     if (error) throw error;
     if (kind === 'rejected') {
       spToast('Elutasítva.', 'secondary');
-      spSendEmail(data.user_email, `Nyitási kérelem elutasítva (${huDate(data.datum)})`, '', spMailHtml('Nyitási kérelmed elutasítva', [`Nap: <strong>${huDate(data.datum)}</strong>`], '#E73332'));
+      spSendEmail(data.user_email, `Nyitási kérelem elutasítva (${huDate(data.datum)})`, comment, spMailHtml('Nyitási kérelmed elutasítva', [`Nap: <strong>${huDate(data.datum)}</strong>`, comment ? `Indoklás: <em>${esc(comment)}</em>` : ''], '#E73332', 'projektnyilvantartas.html#month'));
     } else {
       spToast(`Megnyitva (${kind}), ${huDateTime(data.expires_at)}-ig.`);
       spSendEmail(data.user_email, `Kinyílt a napod (${huDate(data.datum)})`, `A nap megnyílt, ${huDateTime(data.expires_at)}-ig pótolhatod.`,
@@ -796,10 +826,85 @@ async function adminDecide(id, kind) {
 }
 async function renderOpenSummary() {
   const m = document.getElementById('sumMonth').value;
+  renderMonthRequests(m);
   const { data } = await sb.rpc('pn_nyitas_osszesito', { p_honap: m + '-01' });
   document.getElementById('sumBody').innerHTML = (data || []).map(x => `<tr><td>${esc(x.nev)}</td><td class="text-center fw-bold">${x.nyitasok}</td>
     <td class="text-center ${x.buntetett ? 'text-red fw-bold' : 'text-muted'}">${x.buntetett}</td><td class="text-center">${x.buntetlen}</td></tr>`).join('')
     || '<tr><td colspan="4" class="text-muted text-center py-3">Ebben a hónapban nem volt nyitás.</td></tr>';
+}
+
+/* ---------- Nyitási kérelmek a hónapban (admin) + Excel ---------- */
+const NY_STATUS = { approved: 'Megnyitva', rejected: 'Elutasítva', cancelled: 'Visszavonva', pending_level1: 'Felettesnél', pending_admin: 'Véglegesítésre vár' };
+async function loadMonthRequests(m) {
+  const { data, error } = await sb.rpc('pn_nyitas_lista', { p_honap: m + '-01' });
+  if (error) throw error;
+  return data || [];
+}
+async function renderMonthRequests(m) {
+  const body = document.getElementById('nyListBody');
+  if (!PN.reqExt) { body.innerHTML = '<tr><td colspan="6" class="text-muted text-center py-3">A részletes listához futtasd le a 17-es SQL-t.</td></tr>'; return; }
+  try {
+    const list = await loadMonthRequests(m);
+    body.innerHTML = list.map(r => `<tr>
+      <td class="fw-semibold">${esc(r.nev)}</td><td class="text-nowrap">${huDate(r.datum)}</td>
+      <td class="small text-nowrap">${huDateTime(r.bekuldve)}</td>
+      <td class="small">${r.tovabbitotta ? `${esc(r.tovabbitotta_nev || r.tovabbitotta)}<div class="text-muted text-nowrap">${huDateTime(r.tovabbitva)}</div>` : '<span class="text-muted">–</span>'}</td>
+      <td class="small">${statusBadge(r.status)}${r.nyitas_tipus ? ` <span class="badge ${r.nyitas_tipus === 'büntetéses' ? 'text-bg-warning' : 'text-bg-light border'}">${esc(r.nyitas_tipus)}</span>` : ''}
+        ${r.dontott && ['approved', 'rejected'].includes(r.status) ? `<div class="text-muted">${esc(r.dontott_nev || r.dontott)}, ${huDateTime(r.jovahagyva || r.elutasitva)}</div>` : ''}</td>
+      <td class="small"><div><span class="text-muted">Kérelmező:</span> ${esc(r.indoklas || '')}</div>
+        ${r.manager_megjegyzes ? `<div><span class="text-muted">Felettes:</span> ${esc(r.manager_megjegyzes)}</div>` : ''}
+        ${r.admin_megjegyzes ? `<div><span class="text-muted">Admin:</span> ${esc(r.admin_megjegyzes)}</div>` : ''}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="text-muted text-center py-3">Erre a hónapra nem volt nyitási kérelem.</td></tr>';
+  } catch (e) { body.innerHTML = `<tr><td colspan="6" class="text-danger text-center py-3">${esc(e.message)}</td></tr>`; }
+}
+function loadXlsxLib() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
+    sc.onload = res; sc.onerror = () => rej(new Error('Az Excel-modul nem töltődött be.'));
+    document.head.appendChild(sc);
+  });
+}
+async function exportRequestsXlsx() {
+  const m = document.getElementById('nyExportMonth').value;
+  if (!m) return spToast('Válaszd ki a hónapot.', 'danger');
+  if (!PN.reqExt) return spToast('Az exporthoz előbb futtasd le a 17-es SQL-t.', 'danger');
+  let list;
+  try { await loadXlsxLib(); list = await loadMonthRequests(m); } catch (e) { return spError(e, 'Az Excel nem készült el'); }
+  const [y, mo] = m.split('-').map(Number);
+  const dt = s => s ? huDateTime(s) : '';
+  const border = { top: { style: 'thin', color: { rgb: 'D0D5DD' } }, bottom: { style: 'thin', color: { rgb: 'D0D5DD' } }, left: { style: 'thin', color: { rgb: 'D0D5DD' } }, right: { style: 'thin', color: { rgb: 'D0D5DD' } } };
+  const H = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '0B0B0B' } }, alignment: { vertical: 'center', wrapText: true }, border };
+  const C = { alignment: { vertical: 'top', wrapText: true }, border };
+  const head = ['Munkatárs', 'E-mail', 'Megnyitott nap', 'Állapot', 'Besorolás', 'Beküldve', 'Kérelmező indoklása',
+                'Felettes (továbbította / elutasította)', 'Felettesi döntés ideje', 'Felettes indoklása',
+                'Admin (döntött)', 'Jóváhagyva', 'Elutasítva', 'Admin indoklása', 'Nyitva eddig'];
+  const aoa = [head.map(v => ({ v, t: 's', s: H }))].concat(list.map(r => [
+    r.nev, r.user_email, huDate(r.datum), NY_STATUS[r.status] || r.status, r.nyitas_tipus || '', dt(r.bekuldve), r.indoklas || '',
+    r.tovabbitotta_nev || r.tovabbitotta || '', dt(r.tovabbitva), r.manager_megjegyzes || '',
+    ['approved', 'rejected'].includes(r.status) ? (r.dontott_nev || r.dontott || '') : '', dt(r.jovahagyva), dt(r.elutasitva), r.admin_megjegyzes || '',
+    r.status === 'approved' ? dt(r.nyitva_eddig) : ''
+  ].map(v => ({ v, t: 's', s: C }))));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [22, 30, 13, 16, 12, 17, 40, 24, 17, 36, 24, 17, 17, 36, 17].map(w => ({ wch: w }));
+  ws['!rows'] = [{ hpt: 30 }];
+  ws['!freeze'] = { xSplit: 1, ySplit: 1 };
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(aoa.length - 1, 0), c: head.length - 1 } }) };
+  // Összesítő munkalap
+  const by = {};
+  list.forEach(r => { const x = by[r.user_email] ||= { nev: r.nev, ossz: 0, nyit: 0, bunt: 0, buntl: 0, elut: 0 }; x.ossz++;
+    if (r.status === 'approved') { x.nyit++; if (r.nyitas_tipus === 'büntetéses') x.bunt++; else x.buntl++; } if (r.status === 'rejected') x.elut++; });
+  const sh = ['Munkatárs', 'Kérelem', 'Megnyitva', 'Büntetéses', 'Büntetlen', 'Elutasítva'];
+  const aoa2 = [sh.map(v => ({ v, t: 's', s: H }))].concat(Object.values(by).sort((a, b) => a.nev.localeCompare(b.nev, 'hu'))
+    .map(x => [{ v: x.nev, t: 's', s: C }, ...[x.ossz, x.nyit, x.bunt, x.buntl, x.elut].map(v => ({ v, t: 'n', s: { ...C, alignment: { horizontal: 'center' } } }))]));
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  ws2['!cols'] = [26, 10, 11, 11, 11, 11].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Nyitási kérelmek');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Összesítő');
+  XLSX.writeFile(wb, `nyitasi_kerelmek_${y}-${String(mo).padStart(2, '0')}.xlsx`);
+  spToast(`Excel letöltve (${list.length} kérelem).`);
 }
 
 function renderLocks() {
