@@ -159,3 +159,8 @@ body.pay-wide main.container-xxl { max-width: none; padding-left: 14px; padding-
   .pay-fit #payTable .lv-badge { font-size: .5rem; }
 }
 .pay-fit #payTable thead th.sum { white-space: normal; line-height: 1.1; }
+
+/* Kérelmeim alfülek */
+#myReqTabs .nav-link { font-size: .68rem; }
+#myReqTabs .nav-link .badge { font-size: .6rem; color: #0b0b0b; }
+#myReqTabs .nav-link.active .badge { background: #fff !important; }

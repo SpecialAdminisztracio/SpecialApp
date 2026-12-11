@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612101540" rel="stylesheet">
-  <link href="assets/portal.css?v=202612101540" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612101555" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612111320" rel="stylesheet">
+  <link href="assets/portal.css?v=202612111320" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612111320" rel="stylesheet">
 </head>
 <body>
 
@@ -109,12 +109,18 @@
         <div class="sp-card">
           <div class="card-header px-3 py-2 d-flex align-items-center">
             <span><i class="bi bi-list-check me-1 text-teal"></i> Kérelmeim</span>
-            <select class="form-select form-select-sm ms-auto" style="width:auto" id="myYear" onchange="renderMyRequests()"></select>
+            <select class="form-select form-select-sm ms-auto" style="width:auto" id="myYear" onchange="TL.reqLimit = 10; renderMyRequests()"></select>
           </div>
+          <ul class="nav nav-pills nav-sm px-3 pt-1 pb-2 gap-1" id="myReqTabs">
+            <li class="nav-item"><a class="nav-link py-1 px-2" href="#" data-rt="pending">Függőben <span class="badge rounded-pill text-bg-light" id="rtc-pending"></span></a></li>
+            <li class="nav-item"><a class="nav-link py-1 px-2" href="#" data-rt="approved">Jóváhagyott <span class="badge rounded-pill text-bg-light" id="rtc-approved"></span></a></li>
+            <li class="nav-item"><a class="nav-link py-1 px-2" href="#" data-rt="rejected">Elutasított <span class="badge rounded-pill text-bg-light" id="rtc-rejected"></span></a></li>
+          </ul>
           <div class="table-responsive"><table class="table table-sp align-middle mb-0">
             <thead><tr><th>Típus</th><th>Időszak</th><th class="text-center">Nap</th><th>Állapot</th><th></th></tr></thead>
             <tbody id="myReqBody"></tbody>
           </table></div>
+          <div class="text-center py-2 hidden" id="myReqMore"><button class="btn btn-sm btn-outline-secondary" onclick="TL.reqLimit += 10; renderMyRequests()">Továbbiak mutatása</button></div>
         </div>
       </div>
     </div>
@@ -232,7 +238,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612101540"></script>
+<script src="assets/app.js?v=202612111320"></script>
 <script>
 /* =====================================================================
    Távollétkezelő – Special Portál
@@ -459,11 +465,25 @@ function myCalPick(d) {
   renderMyCalendar();
 }
 
+const REQ_TAB_STATUS = { pending: ['pending_level1'], approved: ['approved'], rejected: ['rejected'] };
+function setReqTab(tab) { TL.reqTab = tab; TL.reqLimit = 10; renderMyRequests(); }
 function renderMyRequests() {
   const y = document.getElementById('myYear').value;
   // A visszavont kérelmek csak az adatbázisban maradnak meg, a listában nem jelennek meg
-  const rows = TL.leaves.filter(l => l.user_email === SP.me.email && l.status !== 'cancelled' && l.kezdo_datum.startsWith(y))
+  const all = TL.leaves.filter(l => l.user_email === SP.me.email && l.status !== 'cancelled' && l.kezdo_datum.startsWith(y))
     .sort((a, b) => b.kezdo_datum.localeCompare(a.kezdo_datum));
+  const cnt = t => all.filter(l => REQ_TAB_STATUS[t].includes(l.status)).length;
+  if (!TL.reqTab) TL.reqTab = cnt('pending') ? 'pending' : 'approved';
+  if (!TL.reqLimit) TL.reqLimit = 10;
+  Object.keys(REQ_TAB_STATUS).forEach(t => { const n = cnt(t); document.getElementById('rtc-' + t).textContent = n || ''; });
+  document.querySelectorAll('#myReqTabs [data-rt]').forEach(a => {
+    a.classList.toggle('active', a.dataset.rt === TL.reqTab);
+    a.onclick = e => { e.preventDefault(); setReqTab(a.dataset.rt); };
+  });
+  const tabRows = all.filter(l => REQ_TAB_STATUS[TL.reqTab].includes(l.status));
+  const rows = tabRows.slice(0, TL.reqLimit);
+  document.getElementById('myReqMore').classList.toggle('hidden', tabRows.length <= TL.reqLimit);
+  const emptyMsg = { pending: 'Nincs függőben lévő kérelmed.', approved: 'Nincs jóváhagyott távolléted ebben az évben.', rejected: 'Nincs elutasított kérelmed ebben az évben.' }[TL.reqTab];
   document.getElementById('myReqBody').innerHTML = rows.length ? rows.map(l => {
     const t = leaveType(l.tipus);
     const days = String(leafDays(l)).replace('.', ',');
@@ -474,7 +494,7 @@ function renderMyRequests() {
       <td class="text-center">${days}</td>
       <td>${statusBadge(l.status)}${who}</td>
       <td class="text-end">${l.status === 'pending_level1' && !isBsz(l) && !isSpice(l) ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="cancelMine('${l.id}')">Visszavonás</button>` : ''}</td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nincs kérelem ebben az évben.</td></tr>';
+  }).join('') : `<tr><td colspan="5" class="text-center text-muted py-4">${emptyMsg}</td></tr>`;
 }
 
 function renderTodayAway() {
