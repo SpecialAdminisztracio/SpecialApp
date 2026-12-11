@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612111355" rel="stylesheet">
-  <link href="assets/portal.css?v=202612111355" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612111355" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612111410" rel="stylesheet">
+  <link href="assets/portal.css?v=202612111410" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612111410" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -232,9 +232,9 @@
         <button class="btn btn-primary btn-sm ms-auto" onclick="editJob(null, true)"><i class="bi bi-plus-lg me-1"></i>Új tétel</button>
       </div>
       <div class="sp-card" style="max-width:720px"><table class="table table-sp table-hover align-middle mb-0">
-        <thead><tr><th style="width:80px">Kód</th><th>Név</th><th style="width:110px">Aktív</th><th style="width:60px"></th></tr></thead>
+        <thead><tr><th style="width:120px">Sorszám</th><th style="width:70px">Kód</th><th>Név</th><th style="width:110px">Aktív</th><th style="width:60px"></th></tr></thead>
         <tbody id="intBody"></tbody></table></div>
-      <div class="small text-muted mt-2" style="max-width:720px">Munkaszám nélküli belső tevékenységek (pl. Adminisztráció, Egyéb, IT probléma). A rögzítésnél a „Belsős adminisztráció” lenyíló listában választhatók; a munkatársak a nevüket látják, a kód automatikus (B01, B02…). Amit már nem használtok, kapcsold ki: a korábbi rögzítések megmaradnak, de újat nem lehet rá tenni.</div>
+      <div class="small text-muted mt-2" style="max-width:720px">Munkaszám nélküli belső tevékenységek (pl. Adminisztráció, Egyéb, IT probléma). A rögzítésnél a „Belsős adminisztráció” lenyíló listában választhatók; a munkatársak a nevüket látják, a kód automatikus (B01, B02…). A lenyíló listában a Sorszám szerinti sorrendben jelennek meg: a nyilakkal vagy a szám átírásával rendezheted őket. Amit már nem használtok, kapcsold ki: a korábbi rögzítések megmaradnak, de újat nem lehet rá tenni.</div>
     </div>
 
     <div id="adm-cats" class="hidden">
@@ -254,7 +254,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612111355"></script>
+<script src="assets/app.js?v=202612111410"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -460,7 +460,7 @@ function pickJob(ms) {
 }
 function fillInternal() {
   const sel = document.getElementById('intSelect'); const cur = sel.value;
-  const list = PN.projects.filter(p => p.belso && (p.aktiv !== false || p.munkaszam === cur)).sort((a, b) => (a.megnevezes || '').localeCompare(b.megnevezes || '', 'hu'));
+  const list = PN.projects.filter(p => p.belso && (p.aktiv !== false || p.munkaszam === cur)).sort(byInternalOrder);
   sel.innerHTML = '<option value="">– válassz –</option>' + list.map(p => `<option value="${esc(p.munkaszam)}">${esc(p.megnevezes || p.munkaszam)}</option>`).join('');
   sel.value = cur;
 }
@@ -834,14 +834,49 @@ function renderJobs() {
     <td class="text-end"><button class="btn btn-sm btn-outline-secondary py-0" onclick="editJob('${esc(p.munkaszam)}')" title="Szerkesztés"><i class="bi bi-pencil"></i></button></td></tr>`).join('')
     || '<tr><td colspan="6" class="text-center text-muted py-4">Nincs találat.</td></tr>';
 }
+/* Belsős tételek sorrendje: az admin által beállított sorszám, utána a kód */
+function byInternalOrder(a, b) {
+  const x = a.sorrend ?? 1e6, y = b.sorrend ?? 1e6;
+  return x - y || a.munkaszam.localeCompare(b.munkaszam, 'hu', { numeric: true });
+}
+async function moveInternal(ms, dir) {
+  const list = PN.projects.filter(p => p.belso).sort(byInternalOrder);
+  const i = list.findIndex(p => p.munkaszam === ms), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await saveInternalOrder(list);
+}
+async function setInternalPos(ms, val) {
+  const list = PN.projects.filter(p => p.belso).sort(byInternalOrder);
+  const i = list.findIndex(p => p.munkaszam === ms);
+  let n = parseInt(val, 10);
+  if (i < 0 || isNaN(n)) return renderInternal();
+  n = Math.min(Math.max(n, 1), list.length) - 1;
+  if (n === i) return renderInternal();
+  const [it] = list.splice(i, 1); list.splice(n, 0, it);
+  await saveInternalOrder(list);
+}
+async function saveInternalOrder(list) {
+  const changed = list.map((p, k) => ({ p, k: k + 1 })).filter(x => x.p.sorrend !== x.k);
+  if (!changed.length) return renderInternal();
+  changed.forEach(x => { x.p.sorrend = x.k; });
+  renderInternal();
+  try {
+    const res = await Promise.all(changed.map(x => sb.from('projects').update({ sorrend: x.k }).eq('munkaszam', x.p.munkaszam)));
+    const bad = res.find(r => r.error); if (bad) throw bad.error;
+    fillInternal();
+  } catch (e) { spError(e, 'A sorrend nem ment el'); await loadBase(); renderInternal(); }
+}
 function renderInternal() {
-  const list = PN.projects.filter(p => p.belso).sort((a, b) => a.munkaszam.localeCompare(b.munkaszam, 'hu', { numeric: true }));
+  const list = PN.projects.filter(p => p.belso).sort(byInternalOrder);
   document.getElementById('intCount').textContent = `${list.filter(p => p.aktiv !== false).length} aktív tétel`;
-  document.getElementById('intBody').innerHTML = list.map(p => `<tr class="${p.aktiv === false ? 'text-muted' : ''}">
+  document.getElementById('intBody').innerHTML = list.map((p, k) => `<tr class="${p.aktiv === false ? 'text-muted' : ''}">
+    <td class="text-nowrap"><input type="number" min="1" max="${list.length}" class="form-control form-control-sm d-inline-block int-pos" value="${k + 1}" onchange="setInternalPos('${esc(p.munkaszam)}', this.value)" title="Sorszám a listában">
+      <button class="btn btn-sm btn-link p-0 ms-1 int-mv" ${k === 0 ? 'disabled' : ''} onclick="moveInternal('${esc(p.munkaszam)}', -1)" title="Feljebb"><i class="bi bi-arrow-up"></i></button><button class="btn btn-sm btn-link p-0 int-mv" ${k === list.length - 1 ? 'disabled' : ''} onclick="moveInternal('${esc(p.munkaszam)}', 1)" title="Lejjebb"><i class="bi bi-arrow-down"></i></button></td>
     <td class="fw-bold">${esc(p.munkaszam)}</td><td class="fw-semibold">${esc(p.megnevezes || '')}</td>
     <td><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" ${p.aktiv !== false ? 'checked' : ''} onchange="setInternalActive('${esc(p.munkaszam)}', this.checked)"></div></td>
     <td class="text-end"><button class="btn btn-sm btn-outline-secondary py-0" onclick="editJob('${esc(p.munkaszam)}')" title="Átnevezés"><i class="bi bi-pencil"></i></button></td></tr>`).join('')
-    || '<tr><td colspan="4" class="text-center text-muted py-4">Még nincs belsős tétel.</td></tr>';
+    || '<tr><td colspan="5" class="text-center text-muted py-4">Még nincs belsős tétel.</td></tr>';
 }
 async function setInternalActive(ms, on) {
   try {
@@ -874,7 +909,8 @@ async function saveJob(ms, internal = false) {
     if (ms) q = sb.from('projects').update(row).eq('munkaszam', ms);
     else if (internal) {
       newCode = nextInternalCode();
-      q = sb.from('projects').insert({ munkaszam: newCode, belso: true, ...row });
+      const maxPos = Math.max(0, ...PN.projects.filter(p => p.belso).map(p => p.sorrend || 0));
+      q = sb.from('projects').insert({ munkaszam: newCode, belso: true, sorrend: maxPos + 1, ...row });
     } else {
       const nm = document.getElementById('jMs').value.trim();
       if (!/^1\d{5,6}(-\d{1,3})?$/.test(nm)) return spToast('A munkaszám formátuma: 1 + év (2 jegy) + sorszám, al-munkaszámnál kötőjellel, pl. 127001 vagy 127001-2.', 'danger');

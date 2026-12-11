@@ -172,3 +172,8 @@ body.pay-wide main.container-xxl { max-width: none; padding-left: 14px; padding-
 .dd-day small { color: #667085; font-size: .65rem; text-transform: uppercase; }
 .dd-day:has(input:checked) { border-color: #E73332; background: #fdecec; color: #b42318; text-decoration: line-through; }
 .dd-day.past { opacity: .45; cursor: not-allowed; }
+
+/* Belsős tételek sorszáma */
+.int-pos { width: 54px; padding: 1px 4px; text-align: center; }
+.int-mv { color: #0b0b0b; line-height: 1; }
+.int-mv:disabled { opacity: .25; }
