@@ -164,3 +164,11 @@ body.pay-wide main.container-xxl { max-width: none; padding-left: 14px; padding-
 #myReqTabs .nav-link { font-size: .68rem; }
 #myReqTabs .nav-link .badge { font-size: .6rem; color: #0b0b0b; }
 #myReqTabs .nav-link.active .badge { background: #fff !important; }
+
+/* Napok törlése párbeszéd */
+.dd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.dd-day { border: 1px solid #d0d5dd; padding: 6px 4px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .8rem; user-select: none; }
+.dd-day input { margin: 0; }
+.dd-day small { color: #667085; font-size: .65rem; text-transform: uppercase; }
+.dd-day:has(input:checked) { border-color: #E73332; background: #fdecec; color: #b42318; text-decoration: line-through; }
+.dd-day.past { opacity: .45; cursor: not-allowed; }
