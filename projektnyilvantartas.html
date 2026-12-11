@@ -14,9 +14,9 @@
   <meta name="apple-mobile-web-app-title" content="Special Portál">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="assets/arculat.css?v=202612111500" rel="stylesheet">
-  <link href="assets/portal.css?v=202612111500" rel="stylesheet">
-  <link href="assets/special-theme.css?v=202612111500" rel="stylesheet">
+  <link href="assets/arculat.css?v=202612111450" rel="stylesheet">
+  <link href="assets/portal.css?v=202612111450" rel="stylesheet">
+  <link href="assets/special-theme.css?v=202612111450" rel="stylesheet">
   <style>
     .job-results { position: absolute; z-index: 1050; left: 0; right: 0; max-height: 280px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 24px -10px rgba(15,23,42,.25); }
     .job-results .item { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
@@ -206,8 +206,10 @@
         <h6 class="fw-bold mb-0">Nyitási kérelmek a hónapban</h6>
         <span class="small text-muted">(a fenti hónap, minden állapot)</span>
         <div class="ms-auto d-flex align-items-center gap-2">
-          <span class="small text-muted">Excel hónap:</span>
-          <input type="month" class="form-control form-control-sm" style="width:150px" id="nyExportMonth">
+          <span class="small text-muted">Excel időszak:</span>
+          <input type="month" class="form-control form-control-sm" style="width:150px" id="nyExportFrom" title="Első hónap">
+          <span class="small text-muted">–</span>
+          <input type="month" class="form-control form-control-sm" style="width:150px" id="nyExportTo" title="Utolsó hónap">
           <button class="btn btn-sm btn-primary" onclick="exportRequestsXlsx()"><i class="bi bi-file-earmark-excel me-1"></i>Excel letöltése</button>
         </div>
       </div>
@@ -266,7 +268,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/app.js?v=202612111500"></script>
+<script src="assets/app.js?v=202612111450"></script>
 <script>
 /* =====================================================================
    Projektnyilvántartás – Special Portál
@@ -423,7 +425,8 @@ function setupUi() {
   const t = todayYmd();
   document.getElementById('logDate').value = t;
   document.getElementById('logDate').addEventListener('change', () => renderLog());
-  ['myMonth', 'teamMonth', 'sumMonth', 'nyExportMonth'].forEach(id => document.getElementById(id).value = t.slice(0, 7));
+  ['myMonth', 'teamMonth', 'sumMonth', 'nyExportTo'].forEach(id => document.getElementById(id).value = t.slice(0, 7));
+  document.getElementById('nyExportFrom').value = t.slice(0, 4) + '-01';
   document.getElementById('lockMonth').value = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return ymd(d).slice(0, 7); })();
   // Munkaszám-kereső
   const inp = document.getElementById('jobInput');
@@ -835,8 +838,9 @@ async function renderOpenSummary() {
 
 /* ---------- Nyitási kérelmek a hónapban (admin) + Excel ---------- */
 const NY_STATUS = { approved: 'Megnyitva', rejected: 'Elutasítva', cancelled: 'Visszavonva', pending_level1: 'Felettesnél', pending_admin: 'Véglegesítésre vár' };
-async function loadMonthRequests(m) {
-  const { data, error } = await sb.rpc('pn_nyitas_lista', { p_honap: m + '-01' });
+async function loadMonthRequests(m, ig = null) {
+  const args = { p_honap: m + '-01' }; if (ig) args.p_ig_honap = ig + '-01';
+  const { data, error } = await sb.rpc('pn_nyitas_lista', args);
   if (error) throw error;
   return data || [];
 }
@@ -867,29 +871,30 @@ function loadXlsxLib() {
   });
 }
 async function exportRequestsXlsx() {
-  const m = document.getElementById('nyExportMonth').value;
-  if (!m) return spToast('Válaszd ki a hónapot.', 'danger');
+  let m = document.getElementById('nyExportFrom').value, ig = document.getElementById('nyExportTo').value;
+  if (!m || !ig) return spToast('Add meg az időszak első és utolsó hónapját.', 'danger');
+  if (ig < m) [m, ig] = [ig, m];
   if (!PN.reqExt) return spToast('Az exporthoz előbb futtasd le a 17-es SQL-t.', 'danger');
   let list;
-  try { await loadXlsxLib(); list = await loadMonthRequests(m); } catch (e) { return spError(e, 'Az Excel nem készült el'); }
-  const [y, mo] = m.split('-').map(Number);
+  try { await loadXlsxLib(); list = await loadMonthRequests(m, ig); } catch (e) { return spError(e, 'Az Excel nem készült el'); }
   const dt = s => s ? huDateTime(s) : '';
   const border = { top: { style: 'thin', color: { rgb: 'D0D5DD' } }, bottom: { style: 'thin', color: { rgb: 'D0D5DD' } }, left: { style: 'thin', color: { rgb: 'D0D5DD' } }, right: { style: 'thin', color: { rgb: 'D0D5DD' } } };
   const H = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '0B0B0B' } }, alignment: { vertical: 'center', wrapText: true }, border };
   const C = { alignment: { vertical: 'top', wrapText: true }, border };
-  const head = ['Munkatárs', 'E-mail', 'Megnyitott nap', 'Állapot', 'Besorolás', 'Beküldve', 'Kérelmező indoklása',
+  list.sort((a, b) => a.datum.localeCompare(b.datum) || (a.nev || '').localeCompare(b.nev || '', 'hu'));
+  const head = ['Hónap', 'Munkatárs', 'E-mail', 'Megnyitott nap', 'Állapot', 'Besorolás', 'Beküldve', 'Kérelmező indoklása',
                 'Felettes (továbbította / elutasította)', 'Felettesi döntés ideje', 'Felettes indoklása',
                 'Admin (döntött)', 'Jóváhagyva', 'Elutasítva', 'Admin indoklása', 'Nyitva eddig'];
   const aoa = [head.map(v => ({ v, t: 's', s: H }))].concat(list.map(r => [
-    r.nev, r.user_email, huDate(r.datum), NY_STATUS[r.status] || r.status, r.nyitas_tipus || '', dt(r.bekuldve), r.indoklas || '',
+    r.datum.slice(0, 7).replace('-', '.'), r.nev, r.user_email, huDate(r.datum), NY_STATUS[r.status] || r.status, r.nyitas_tipus || '', dt(r.bekuldve), r.indoklas || '',
     r.tovabbitotta_nev || r.tovabbitotta || '', dt(r.tovabbitva), r.manager_megjegyzes || '',
     ['approved', 'rejected'].includes(r.status) ? (r.dontott_nev || r.dontott || '') : '', dt(r.jovahagyva), dt(r.elutasitva), r.admin_megjegyzes || '',
     r.status === 'approved' ? dt(r.nyitva_eddig) : ''
   ].map(v => ({ v, t: 's', s: C }))));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [22, 30, 13, 16, 12, 17, 40, 24, 17, 36, 24, 17, 17, 36, 17].map(w => ({ wch: w }));
+  ws['!cols'] = [9, 22, 30, 13, 16, 12, 17, 40, 24, 17, 36, 24, 17, 17, 36, 17].map(w => ({ wch: w }));
   ws['!rows'] = [{ hpt: 30 }];
-  ws['!freeze'] = { xSplit: 1, ySplit: 1 };
+  ws['!freeze'] = { xSplit: 2, ySplit: 1 };
   ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(aoa.length - 1, 0), c: head.length - 1 } }) };
   // Összesítő munkalap
   const by = {};
@@ -900,10 +905,26 @@ async function exportRequestsXlsx() {
     .map(x => [{ v: x.nev, t: 's', s: C }, ...[x.ossz, x.nyit, x.bunt, x.buntl, x.elut].map(v => ({ v, t: 'n', s: { ...C, alignment: { horizontal: 'center' } } }))]));
   const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
   ws2['!cols'] = [26, 10, 11, 11, 11, 11].map(w => ({ wch: w }));
+  // Havi bontás: megnyitott napok száma munkatársanként és hónaponként (zárójelben a büntetéses)
+  const months = []; for (let d = parseYmd(m + '-01'); ymd(d).slice(0, 7) <= ig; d.setMonth(d.getMonth() + 1)) months.push(ymd(d).slice(0, 7));
+  const grid = {};
+  list.filter(r => r.status === 'approved').forEach(r => { const g = grid[r.user_email] ||= { nev: r.nev, m: {} }; const c = g.m[r.datum.slice(0, 7)] ||= [0, 0]; c[0]++; if (r.nyitas_tipus === 'büntetéses') c[1]++; });
+  const mh = ['Munkatárs', ...months.map(x => `${x.slice(0, 4)}. ${HU_MONTHS[Number(x.slice(5)) - 1]}`), 'Összesen'];
+  const CC = { ...C, alignment: { horizontal: 'center' } };
+  const aoa3 = [mh.map(v => ({ v, t: 's', s: H }))].concat(Object.values(grid).sort((a, b) => a.nev.localeCompare(b.nev, 'hu')).map(g => {
+    let tot = 0, totB = 0;
+    const cells = months.map(x => { const c = g.m[x]; if (!c) return { v: '', t: 's', s: CC }; tot += c[0]; totB += c[1]; return { v: c[1] ? `${c[0]} (${c[1]})` : c[0], t: c[1] ? 's' : 'n', s: CC }; });
+    return [{ v: g.nev, t: 's', s: C }, ...cells, { v: totB ? `${tot} (${totB})` : tot, t: totB ? 's' : 'n', s: { ...CC, font: { bold: true } } }];
+  }));
+  aoa3.push([{ v: 'Megnyitott napok száma; zárójelben: ebből büntetéses.', t: 's', s: { font: { italic: true, color: { rgb: '667085' } } } }]);
+  const ws3 = XLSX.utils.aoa_to_sheet(aoa3);
+  ws3['!cols'] = [{ wch: 26 }, ...months.map(() => ({ wch: 14 })), { wch: 11 }];
+  ws3['!freeze'] = { xSplit: 1, ySplit: 1 };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Nyitási kérelmek');
   XLSX.utils.book_append_sheet(wb, ws2, 'Összesítő');
-  XLSX.writeFile(wb, `nyitasi_kerelmek_${y}-${String(mo).padStart(2, '0')}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Havi bontás');
+  XLSX.writeFile(wb, m === ig ? `nyitasi_kerelmek_${m}.xlsx` : `nyitasi_kerelmek_${m}_${ig}.xlsx`);
   spToast(`Excel letöltve (${list.length} kérelem).`);
 }
 
